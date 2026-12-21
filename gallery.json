@@ -1,34 +1,26 @@
 [
   {
-    "src": "./images/car.jpg",
-    "cat": "night"
+    "src": "./images/car.jpg"
   },
   {
-    "src": "./images/biker.jpg",
-    "cat": "special"
+    "src": "./images/biker.jpg"
   },
   {
-    "src": "./images/store_peace.jpg",
-    "cat": "store"
+    "src": "./images/store_peace.jpg"
   },
   {
-    "src": "./images/store_pose.jpg",
-    "cat": "store"
+    "src": "./images/store_pose.jpg"
   },
   {
-    "src": "./images/selfie.jpg",
-    "cat": "night"
+    "src": "./images/selfie.jpg"
   },
   {
-    "src": "./images/window.jpg",
-    "cat": "night"
+    "src": "./images/window.jpg"
   },
   {
-    "src": "./images/office.jpg",
-    "cat": "special"
+    "src": "./images/office.jpg"
   },
   {
-    "src": "./images/balcony_side.jpg",
-    "cat": "night"
+    "src": "./images/balcony_side.jpg"
   }
 ]
