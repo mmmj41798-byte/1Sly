@@ -35,3 +35,8 @@ temp/
 # The 11 site photos (avatar, balcony_side, biker, car, hero, office,
 # selfie, store_peace, store_pose, tablet, window) are required by
 # index.html and gallery.json and MUST stay in the repo.
+#
+# images/gallery/ is also intentionally NOT ignored: it holds the photos
+# mirrored from the Discord gallery channel by scripts/sync_gallery.py
+# (.github/workflows/sync-gallery.yml commits them back to main).
+!images/gallery/

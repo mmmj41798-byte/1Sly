@@ -1,0 +1,49 @@
+name: Sync Gallery from Discord
+
+on:
+  schedule:
+    # Every 6 hours (UTC)
+    - cron: '0 */6 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-gallery
+  cancel-in-progress: false
+
+jobs:
+  sync-gallery:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: scripts/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r scripts/requirements.txt
+
+      - name: Sync gallery from Discord
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_CHANNEL_ID: ${{ secrets.DISCORD_CHANNEL_ID }}
+        run: python scripts/sync_gallery.py
+
+      - name: Commit and push gallery changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add images/gallery gallery.json
+          if git diff --cached --quiet; then
+            echo "No gallery changes to commit."
+          else
+            git commit -m "chore: sync gallery from Discord"
+            git push origin HEAD:main
+          fi
