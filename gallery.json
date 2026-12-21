@@ -1,0 +1,34 @@
+[
+  {
+    "src": "./images/car.jpg",
+    "cat": "night"
+  },
+  {
+    "src": "./images/biker.jpg",
+    "cat": "special"
+  },
+  {
+    "src": "./images/store_peace.jpg",
+    "cat": "store"
+  },
+  {
+    "src": "./images/store_pose.jpg",
+    "cat": "store"
+  },
+  {
+    "src": "./images/selfie.jpg",
+    "cat": "night"
+  },
+  {
+    "src": "./images/window.jpg",
+    "cat": "night"
+  },
+  {
+    "src": "./images/office.jpg",
+    "cat": "special"
+  },
+  {
+    "src": "./images/balcony_side.jpg",
+    "cat": "night"
+  }
+]

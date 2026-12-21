@@ -1,0 +1,37 @@
+# OS / editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+.idea/
+.vscode/
+
+# Secrets & local env (never commit tokens)
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+
+# Node / Python tooling artifacts
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Cloudflare / Wrangler local state
+.wrangler/
+.turbo/
+
+# Logs & temp
+*.log
+tmp/
+temp/
+
+# NOTE: images/ is intentionally NOT ignored.
+# The 11 site photos (avatar, balcony_side, biker, car, hero, office,
+# selfie, store_peace, store_pose, tablet, window) are required by
+# index.html and gallery.json and MUST stay in the repo.

@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1iSly | حساباتي</title>
+  <link rel="icon" type="image/jpeg" href="./images/avatar.jpg" />
+  <meta name="description" content="هنا تلاقون كل حساباتي الرسمية — 1iSly" />
+  <meta name="theme-color" content="#281326" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="1iSly | حساباتي الرسمية" />
+  <meta property="og:description" content="هنا تلاقون كل حساباتي الرسمية — بث مباشر على Kick ومعرض الشخصية" />
+  <meta property="og:image" content="./images/avatar.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="1iSly | حساباتي الرسمية" />
+  <meta name="twitter:description" content="هنا تلاقون كل حساباتي الرسمية — بث مباشر على Kick ومعرض الشخصية" />
+  <meta name="twitter:image" content="./images/avatar.jpg" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-black: #0a080c;
+      --mauve-dark: #281326;
+      --mauve-mid: #43203f;
+      --mauve-light: #ede2f2;
+      --crimson: #c81e3a;
+      --crimson-deep: #8f1429;
+      --grey-card: rgba(34, 30, 39, 0.76);
+      --grey-muted: #a39cac;
+      --pink-light: #f7b7cc;
+      --yellow-light: #fff1a8;
+      --border-soft: rgba(237, 226, 242, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-black);
+      color: var(--mauve-light);
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .font-en { font-family: 'Space Grotesk', 'Cairo', sans-serif; }
+
+    /* Ambient layered background blending black, dark mauve, crimson, light pink & light yellow sparkles */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(60% 45% at 18% 8%, rgba(200, 30, 58, 0.22), transparent 68%),
+        radial-gradient(55% 50% at 85% 15%, rgba(92, 40, 88, 0.42), transparent 70%),
+        radial-gradient(45% 40% at 50% 65%, rgba(40, 19, 38, 0.65), transparent 72%),
+        radial-gradient(35% 30% at 82% 86%, rgba(247, 183, 204, 0.09), transparent 70%),
+        linear-gradient(180deg, #0a080c 0%, #140c16 42%, #0e0a11 100%);
+    }
+
+    .glass {
+      background: var(--grey-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-soft);
+    }
+
+    .checker-bar {
+      height: 6px;
+      width: 100%;
+      background-image:
+        linear-gradient(45deg, rgba(237, 226, 242, 0.22) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(237, 226, 242, 0.22) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(200, 30, 58, 0.35) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(200, 30, 58, 0.35) 75%);
+      background-size: 12px 12px;
+      background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+      opacity: 0.7;
+    }
+
+    .avatar-ring {
+      background: conic-gradient(from 135deg, var(--crimson), var(--pink-light), var(--mauve-mid), var(--yellow-light), var(--crimson));
+      padding: 3.5px;
+      box-shadow: 0 0 28px rgba(200, 30, 58, 0.42), 0 0 48px rgba(247, 183, 204, 0.16);
+    }
+
+    .btn-kick {
+      background: linear-gradient(135deg, var(--crimson) 0%, #a51630 100%);
+      box-shadow: 0 8px 26px rgba(200, 30, 58, 0.38);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+    .btn-kick:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 32px rgba(200, 30, 58, 0.55);
+      filter: brightness(1.06);
+    }
+
+    .account-card {
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .account-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent, rgba(200, 30, 58, 0.55));
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38), 0 0 18px var(--accent-glow, rgba(200, 30, 58, 0.18));
+    }
+
+    .gallery-tile {
+      overflow: hidden;
+      position: relative;
+      cursor: pointer;
+    }
+    .gallery-tile img {
+      transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .gallery-tile:hover img {
+      transform: scale(1.06);
+    }
+
+    .pulse-dot {
+      animation: pulseGlow 1.9s ease-in-out infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.65; }
+    }
+
+    .toast-enter {
+      animation: toastSlide 0.26s ease forwards;
+    }
+    @keyframes toastSlide {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+
+    .badge-glow {
+      transition: box-shadow 0.25s ease, transform 0.25s ease;
+    }
+    .badge-glow:hover {
+      transform: translateY(-1px);
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(14px);
+      animation: revealUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .reveal-delay-1 { animation-delay: 0.06s; }
+    .reveal-delay-2 { animation-delay: 0.14s; }
+    .reveal-delay-3 { animation-delay: 0.22s; }
+    .reveal-delay-4 { animation-delay: 0.3s; }
+    @keyframes revealUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    #backToTop {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: opacity 0.25s ease, transform 0.25s ease, background-color 0.2s ease;
+    }
+    #backToTop.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    /* Subtle scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #100a12; }
+    ::-webkit-scrollbar-thumb { background: #3b233a; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--crimson); }
+  </style>
+</head>
+<body class="antialiased selection:bg-[#c81e3a]/40 selection:text-white">
+  <div class="ambient-bg"></div>
+
+  <!-- Top Sticky Header -->
+  <header class="sticky top-0 z-40 border-b border-white/10 bg-[#0a080c]/75 backdrop-blur-xl">
+    <div class="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
+      <a href="#top" class="flex items-center gap-2 shrink-0 group">
+        <span class="w-7 h-7 rounded-lg avatar-ring block">
+          <img src="./images/avatar.jpg" alt="1iSly" class="w-full h-full object-cover rounded-[5px]" />
+        </span>
+        <span class="font-en font-bold tracking-wide text-[#ede2f2] group-hover:text-[#f7b7cc] transition-colors">1iSly</span>
+      </a>
+
+
+      <div class="w-7 sm:hidden"></div>
+    </div>
+  </header>
+
+  <main id="top" class="max-w-4xl mx-auto px-4 pt-5 pb-16 space-y-8">
+    <!-- Hero Profile Card -->
+    <section class="reveal glass rounded-3xl overflow-hidden shadow-2xl border border-white/10">
+      <div class="relative h-48 sm:h-64 w-full overflow-hidden">
+        <img id="heroBannerImg" src="./images/hero.jpg" alt="خلفية شخصية 1iSly" class="w-full h-full object-cover object-[50%_18%] transition-all duration-500" />
+        <div class="absolute inset-0 bg-gradient-to-t from-[#120b14] via-[#281326]/45 to-transparent"></div>
+        <div class="absolute top-3 left-3 flex items-center gap-2">
+          <button id="cycleHeroBtn" type="button" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-black/55 hover:bg-black/75 border border-white/15 text-[#ede2f2] backdrop-blur-md transition cursor-pointer flex items-center gap-1">
+            <svg class="w-3 h-3 text-[#fff1a8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            تغيير الخلفية
+          </button>
+        </div>
+      </div>
+
+      <div class="checker-bar"></div>
+
+      <div class="px-5 sm:px-8 pb-7 pt-0 relative">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-14 sm:-mt-16 mb-3">
+          <div class="flex items-end gap-4">
+            <div class="w-28 h-28 sm:w-32 sm:h-32 rounded-full avatar-ring shrink-0 relative">
+              <img src="./images/avatar.jpg" alt="1iSly Avatar" class="w-full h-full object-cover rounded-full bg-[#1b111c]" />
+              <span title="متألقة" class="absolute bottom-1 left-1 w-7 h-7 rounded-full bg-[#160d18] border border-[#fff1a8]/50 flex items-center justify-center text-[#fff1a8] shadow">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.2H22l-6 4.4 2.3 7.2L12 16.4l-6.3 4.4 2.3-7.2-6-4.4h7.6z"/></svg>
+              </span>
+            </div>
+            <div class="pb-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h1 id="displayNameText" class="font-en text-2xl sm:text-3xl font-bold text-white tracking-tight">1iSly</h1>
+                <span dir="ltr" class="text-xs px-2 py-0.5 rounded-full bg-[#f7b7cc]/15 border border-[#f7b7cc]/30 text-[#f7b7cc] font-en inline-block">@<span id="handleText">1iSly</span></span>
+              </div>
+              <p class="text-xs sm:text-sm text-[#a39cac] mt-0.5">ستريمر • ألعاب و GTA RP</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <a id="primaryKickBtn" href="https://kick.com/1isly" target="_blank" rel="noopener noreferrer" class="btn-kick text-white font-bold text-sm px-5 py-2.5 rounded-2xl inline-flex items-center gap-2">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M4 3h6v6h2V7h2V5h6v6h-2v2h-2v2h2v2h2v4h-6v-2h-2v-2h-2v4H4V3z"/></svg>
+              <span>شاهدني على Kick</span>
+            </a>
+            <button id="copyHandleBtn" type="button" class="px-3.5 py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 text-[#ede2f2] text-sm font-medium inline-flex items-center gap-1.5 transition cursor-pointer">
+              <svg class="w-4 h-4 text-[#f7b7cc]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>نسخ اليوزر</span>
+            </button>
+            <button id="sharePageBtn" type="button" title="مشاركة الصفحة" class="p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 text-[#fff1a8] transition cursor-pointer">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <p id="bioText" class="text-sm sm:text-base text-[#ede2f2]/90 leading-relaxed max-w-2xl">هنا تلاقون كل حساباتي الرسمية</p>
+
+        <div class="flex flex-wrap items-center gap-2 mt-4">
+          <span class="badge-glow text-xs font-semibold px-3 py-1 rounded-full bg-[#c81e3a]/25 border border-[#c81e3a]/45 text-[#ffd1d9] shadow-[0_0_8px_rgba(200,30,58,0.22)]">بث مباشر • Kick</span>
+          <span class="badge-glow text-xs font-semibold px-3 py-1 rounded-full bg-[#6d3268]/35 border border-[#d6a3d4]/35 text-[#f3e5f5] shadow-[0_0_8px_rgba(180,104,178,0.22)]">GTA RP</span>
+          <span dir="ltr" class="badge-glow text-xs font-en font-bold tracking-wider px-3 py-1 rounded-full bg-[#b8860b]/25 border border-[#d4af37]/45 text-[#f7e18b] shadow-[0_0_8px_rgba(212,175,55,0.22)]">CATREL</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- My Accounts Section -->
+    <section id="accounts" class="reveal reveal-delay-1 space-y-4 scroll-mt-20">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
+            <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-[#c81e3a] via-[#f7b7cc] to-[#fff1a8]"></span>
+            <span>حساباتي الرسمية</span>
+          </h2>
+        </div>
+
+        <div id="accountFilters" class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" data-filter="all" class="acc-filter text-xs font-semibold px-3 py-1.5 rounded-full bg-[#c81e3a] text-white border border-transparent transition cursor-pointer">الكل</button>
+          <button type="button" data-filter="stream" class="acc-filter text-xs font-semibold px-3 py-1.5 rounded-full bg-white/5 text-[#ede2f2]/80 border border-white/10 hover:bg-white/10 transition cursor-pointer">بث وألعاب</button>
+          <button type="button" data-filter="social" class="acc-filter text-xs font-semibold px-3 py-1.5 rounded-full bg-white/5 text-[#ede2f2]/80 border border-white/10 hover:bg-white/10 transition cursor-pointer">تواصل</button>
+          <button type="button" data-filter="content" class="acc-filter text-xs font-semibold px-3 py-1.5 rounded-full bg-white/5 text-[#ede2f2]/80 border border-white/10 hover:bg-white/10 transition cursor-pointer">محتوى ومقاطع</button>
+        </div>
+      </div>
+
+      <div id="accountsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+    </section>
+
+    <!-- Kick Featured Card (No Stream Status) -->
+    <section id="kick-card" class="reveal reveal-delay-2 scroll-mt-20">
+      <div class="glass rounded-3xl overflow-hidden grid grid-cols-1 md:grid-cols-12 border border-white/10">
+        <div class="md:col-span-6 relative min-h-[220px] overflow-hidden">
+          <img src="./images/tablet.jpg" alt="1iSly Kick" class="w-full h-full object-cover object-center" />
+          <div class="absolute inset-0 bg-gradient-to-t md:bg-gradient-to-l from-[#1c121f] via-[#1c121f]/25 to-transparent"></div>
+        </div>
+
+        <div class="md:col-span-6 p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div class="space-y-2.5">
+            <span class="badge-glow inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#c81e3a]/25 border border-[#c81e3a]/45 text-[#ffd1d9] shadow-[0_0_7px_rgba(200,30,58,0.2)]">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M4 3h6v6h2V7h2V5h6v6h-2v2h-2v2h2v2h2v4h-6v-2h-2v-2h-2v4H4V3z"/></svg>
+              <span>Kick</span>
+            </span>
+            <h3 class="text-xl font-bold text-white">حسابي على Kick</h3>
+            <p class="text-sm text-[#a39cac] leading-relaxed">
+              المنصة الأساسية لبثوثي
+            </p>
+          </div>
+
+          <a id="spotlightKickBtn" href="https://kick.com/1isly" target="_blank" rel="noopener noreferrer" class="btn-kick w-full text-center py-2.5 rounded-2xl text-white font-bold text-sm transition">
+            انتقل إلى القناة على Kick ←
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Character Lookbook Gallery -->
+    <section id="gallery" class="reveal reveal-delay-3 space-y-4 scroll-mt-20">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
+            <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-[#f7b7cc] via-[#43203f] to-[#c81e3a]"></span>
+            <span>معرض الشخصية</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-[#a39cac] mt-0.5">اضغط على أي صورة لتكبيرها أو تعيينها كخلفية للصفحة</p>
+        </div>
+
+      </div>
+
+      <div id="galleryGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+      <div id="galleryMoreWrap" class="hidden pt-2 flex justify-center gap-2.5">
+        <button id="galleryMoreBtn" type="button" class="px-6 py-2.5 rounded-2xl bg-[#281326]/90 hover:bg-[#c81e3a] border border-[#f7b7cc]/30 text-[#ede2f2] text-sm font-semibold transition shadow-lg cursor-pointer"></button>
+        <button id="galleryLessBtn" type="button" class="hidden px-4 py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 text-[#a39cac] hover:text-white text-sm font-medium transition cursor-pointer">عرض أقل</button>
+      </div>
+    </section>
+
+    <!-- Decorative Ending -->
+    <div class="pt-4 pb-2 flex flex-col items-center gap-3" aria-hidden="true">
+      <div class="w-full max-w-xs h-px bg-gradient-to-r from-transparent via-[#c81e3a]/55 to-transparent"></div>
+      <div class="flex items-center gap-2">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#43203f]"></span>
+        <span class="w-2 h-2 rounded-full bg-[#f7b7cc]/70"></span>
+        <span class="w-2.5 h-2.5 rounded-full bg-[#c81e3a] shadow-[0_0_12px_rgba(200,30,58,0.8)]"></span>
+        <span class="w-2 h-2 rounded-full bg-[#fff1a8]/80"></span>
+        <span class="w-1.5 h-1.5 rounded-full bg-[#43203f]"></span>
+      </div>
+    </div>
+  </main>
+  <div class="checker-bar opacity-45" aria-hidden="true"></div>
+
+  <!-- Lightbox Modal -->
+  <div id="lightbox" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/90 backdrop-blur-md">
+    <button id="lbClose" type="button" class="absolute top-4 left-4 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer" aria-label="إغلاق">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+
+    <button id="lbPrev" type="button" class="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer" aria-label="السابق">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+    </button>
+    <button id="lbNext" type="button" class="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer" aria-label="التالي">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+
+    <div class="max-w-3xl w-full flex flex-col items-center gap-3">
+      <img id="lbImg" src="" alt="" class="max-h-[75vh] w-auto rounded-2xl border border-white/15 shadow-2xl object-contain" />
+      <div class="flex flex-wrap items-center justify-center gap-3 text-center">
+        <button id="lbSetHero" type="button" class="text-xs px-3 py-1.5 rounded-full bg-[#c81e3a] hover:bg-[#a51630] text-white font-semibold transition cursor-pointer">
+          تعيين كخلفية رئيسية
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Back to Top Button -->
+  <button id="backToTop" type="button" aria-label="العودة للأعلى" class="fixed bottom-5 right-5 z-40 w-11 h-11 rounded-full bg-[#281326]/90 hover:bg-[#c81e3a] border border-[#f7b7cc]/30 text-[#ede2f2] shadow-xl backdrop-blur-md flex items-center justify-center cursor-pointer">
+    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m18 15-6-6-6 6"/></svg>
+  </button>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] hidden px-4 py-2.5 rounded-2xl bg-[#281326] border border-[#f7b7cc]/40 text-white text-sm font-medium shadow-2xl backdrop-blur-md"></div>
+
+  <script>
+    const STORAGE_KEY = '1isly_accounts_v9';
+
+    const DEFAULT_DATA = {
+      name: '1iSly',
+      handle: '1iSly',
+      bio: 'هنا تلاقون كل حساباتي الرسمية',
+      status: 'kick',
+      heroSrc: './images/hero.jpg',
+      accounts: [
+        {
+          id: 'kick',
+          name: 'Kick (كيك)',
+          sub: 'المنصة الرئيسية للبث المباشر وجلسات GTA RP',
+          handle: '1iSly',
+          url: 'https://kick.com/1isly',
+          category: 'stream',
+          accent: '#c81e3a',
+          glow: 'rgba(200, 30, 58, 0.3)',
+          badge: 'بث أساسي',
+          featured: true,
+          enabled: true,
+          icon: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M4 3h6v6h2V7h2V5h6v6h-2v2h-2v2h2v2h2v4h-6v-2h-2v-2h-2v4H4V3z"/></svg>'
+        },
+        {
+          id: 'tiktok',
+          name: 'TikTok (تيك توك)',
+          sub: 'مقاطع سريعة وأقوى لقطات البث اليومية',
+          handle: '@gs4r',
+          url: 'https://www.tiktok.com/@gs4r',
+          category: 'content',
+          accent: '#f7b7cc',
+          glow: 'rgba(247, 183, 204, 0.25)',
+          badge: 'مقاطع',
+          featured: false,
+          enabled: true,
+          icon: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 1 1-2.59-2.59c.26 0 .51.04.74.11V9.77a5.72 5.72 0 1 0 4.94 5.66V8.69a7.33 7.33 0 0 0 4.28 1.37V6.98a4.28 4.28 0 0 1-3.22-1.16z"/></svg>'
+        },
+        {
+          id: 'discord',
+          name: 'Discord (ديسكورد)',
+          sub: 'سيرفر المجتمع، إشعارات البث واللعب معاً',
+          handle: '1iSly',
+          url: 'https://discord.com/invite/A7EuWXwac',
+          category: 'social',
+          accent: '#b794f6',
+          glow: 'rgba(183, 148, 246, 0.25)',
+          badge: 'المجتمع',
+          featured: false,
+          enabled: true,
+          icon: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M19.27 5.33C17.94 4.71 16.5 4.26 15 4a.09.09 0 0 0-.07.03c-.18.33-.39.76-.53 1.09a16.09 16.09 0 0 0-4.8 0c-.14-.34-.35-.76-.54-1.09a.08.08 0 0 0-.07-.03c-1.5.26-2.93.71-4.27 1.33a.07.07 0 0 0-.03.03C2.03 9.38 1.29 13.3 1.65 17.16a.08.08 0 0 0 .03.06c1.8 1.32 3.53 2.12 5.24 2.65a.08.08 0 0 0 .08-.03c.4-.55.76-1.13 1.07-1.74a.08.08 0 0 0-.04-.11c-.57-.22-1.11-.48-1.64-.78a.08.08 0 0 1-.01-.13c.11-.08.22-.17.33-.25a.08.08 0 0 1 .08-.01c3.44 1.57 7.15 1.57 10.55 0a.08.08 0 0 1 .08.01c.11.09.22.17.33.26a.08.08 0 0 1-.01.13c-.52.31-1.07.56-1.64.78a.08.08 0 0 0-.04.11c.32.61.68 1.19 1.07 1.74a.08.08 0 0 0 .08.03c1.72-.53 3.45-1.33 5.25-2.65a.08.08 0 0 0 .03-.06c.42-4.46-.71-8.34-3-11.8a.06.06 0 0 0-.03-.03zM8.52 14.91c-1.03 0-1.89-.95-1.89-2.12s.84-2.12 1.89-2.12c1.06 0 1.9.96 1.89 2.12 0 1.17-.84 2.12-1.89 2.12zm6.97 0c-1.03 0-1.89-.95-1.89-2.12s.84-2.12 1.89-2.12c1.06 0 1.9.96 1.89 2.12 0 1.17-.83 2.12-1.89 2.12z"/></svg>'
+        },
+        {
+          id: 'x',
+          name: 'X (تويتر)',
+          sub: 'تغريدات سريعة ومواعيد البث والتنبيهات',
+          handle: '@1iSly',
+          url: 'https://x.com/1iSly',
+          category: 'social',
+          accent: '#ede2f2',
+          glow: 'rgba(237, 226, 242, 0.2)',
+          badge: 'تحديثات',
+          featured: false,
+          enabled: true,
+          icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>'
+        }
+      ]
+    };
+
+    let GALLERY_ITEMS = [
+      { src: './images/car.jpg', title: 'جولة ليلية مع السيارة', tall: false },
+      { src: './images/biker.jpg', title: 'لوك الفرو عند الجدار الطوبي', tall: true },
+      { src: './images/store_peace.jpg', title: 'الشعر الأحمر الطويل والكاميرا ✌️', tall: false },
+      { src: './images/store_pose.jpg', title: 'لقطة داخل الستور', tall: false },
+      { src: './images/selfie.jpg', title: 'سيلفي ليلي مع الأرنوب', tall: false },
+      { src: './images/window.jpg', title: 'إطلالة على أضواء الشاطئ', tall: false },
+      { src: './images/office.jpg', title: 'لحظة رايقة بالمكتب', tall: false },
+      { src: './images/balcony_side.jpg', title: 'هدوء الليل في البلكونة', tall: false }
+    ];
+
+    const HERO_OPTIONS = [
+      './images/hero.jpg',
+      './images/car.jpg',
+      './images/window.jpg',
+      './images/selfie.jpg',
+      './images/balcony_side.jpg'
+    ];
+
+    let state = loadState();
+    let currentAccFilter = 'all';
+    let activeLightboxIdx = 0;
+    const GALLERY_STEP = 9;
+    let visibleGalleryCount = GALLERY_STEP;
+    let toastTimer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_DATA);
+        const parsed = JSON.parse(raw);
+        // Merge icons & defaults safely so icons are never lost
+        const accounts = DEFAULT_DATA.accounts.map(def => {
+          const saved = (parsed.accounts || []).find(a => a.id === def.id);
+          return saved ? { ...def, url: saved.url ?? def.url, handle: saved.handle ?? def.handle, enabled: saved.enabled ?? def.enabled } : { ...def };
+        });
+        return {
+          name: parsed.name || DEFAULT_DATA.name,
+          handle: parsed.handle || DEFAULT_DATA.handle,
+          bio: parsed.bio || DEFAULT_DATA.bio,
+          status: parsed.status || DEFAULT_DATA.status,
+          heroSrc: parsed.heroSrc || DEFAULT_DATA.heroSrc,
+          accounts
+        };
+      } catch {
+        return structuredClone(DEFAULT_DATA);
+      }
+    }
+
+    function saveState() {
+      try {
+        const minimal = {
+          name: state.name,
+          handle: state.handle,
+          bio: state.bio,
+          status: state.status,
+          heroSrc: state.heroSrc,
+          accounts: state.accounts.map(({ id, url, handle, enabled }) => ({ id, url, handle, enabled }))
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(minimal));
+      } catch {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      el.classList.remove('toast-enter');
+      void el.offsetWidth;
+      el.classList.add('toast-enter');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function copyText(text, label) {
+      const fallback = () => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(`تم نسخ ${label}`);
+        } catch {
+          showToast('تعذر النسخ، جرب يدوياً');
+        }
+        document.body.removeChild(ta);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(`تم نسخ ${label}`)).catch(fallback);
+      } else {
+        fallback();
+      }
+    }
+
+    function safeUrl(url) {
+      if (!url) return '#';
+      if (/^https?:\/\//i.test(url)) return url;
+      return 'https://' + url;
+    }
+
+    function renderProfile() {
+      document.getElementById('displayNameText').textContent = state.name;
+      document.getElementById('handleText').textContent = state.handle;
+      document.getElementById('bioText').textContent = state.bio;
+      document.getElementById('heroBannerImg').src = state.heroSrc;
+
+      const kickAcc = state.accounts.find(a => a.id === 'kick');
+      const kickUrl = safeUrl(kickAcc ? kickAcc.url : 'https://kick.com/1isly');
+      document.getElementById('primaryKickBtn').href = kickUrl;
+      document.getElementById('spotlightKickBtn').href = kickUrl;
+    }
+
+    function renderAccounts() {
+      const grid = document.getElementById('accountsGrid');
+      const list = state.accounts.filter(a => a.enabled && (currentAccFilter === 'all' || a.category === currentAccFilter));
+
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-full glass rounded-2xl p-6 text-center text-sm text-[#a39cac]">لا توجد حسابات في هذا التصنيف.</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(acc => {
+        const spanClass = (acc.featured && currentAccFilter === 'all') ? 'sm:col-span-2' : '';
+        return `
+          <article class="account-card glass rounded-2xl p-4 flex items-center justify-between gap-3 ${spanClass}" style="--accent:${acc.accent}; --accent-glow:${acc.glow};">
+            <a href="${safeUrl(acc.url)}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3.5 min-w-0 flex-1 group">
+              <div class="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border border-white/10 transition-transform group-hover:scale-105" style="background: linear-gradient(135deg, ${acc.accent}33, rgba(40,19,38,0.85)); color:${acc.accent};">
+                ${acc.icon}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="font-bold text-white text-sm sm:text-base truncate">${acc.name}</h3>
+                  <span class="badge-glow text-[10px] font-semibold px-2 py-0.5 rounded-full border" style="background:${acc.accent}26; border-color:${acc.accent}55; color:${acc.accent}; box-shadow: 0 0 7px ${acc.accent}2e;">${acc.badge}</span>
+                </div>
+                <p dir="ltr" class="text-[11px] font-en text-[#ede2f2]/80 mt-0.5 truncate text-right">${acc.handle}</p>
+              </div>
+            </a>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-copy="${acc.handle}" data-label="${acc.name}" title="نسخ اليوزر" class="copy-acc-btn p-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-[#ede2f2]/80 hover:text-white transition cursor-pointer">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              </button>
+              <a href="${safeUrl(acc.url)}" target="_blank" rel="noopener noreferrer" title="فتح الحساب" class="p-2 rounded-xl bg-white/5 hover:bg-[#c81e3a] border border-white/10 text-white transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+              </a>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.copy-acc-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          copyText(btn.dataset.copy, `يوزر ${btn.dataset.label}`);
+        });
+      });
+    }
+
+    function renderGallery() {
+      const grid = document.getElementById('galleryGrid');
+      const total = GALLERY_ITEMS.length;
+      const items = GALLERY_ITEMS.slice(0, visibleGalleryCount);
+
+      grid.innerHTML = items.map((item, idx) => `
+        <button type="button" data-idx="${idx}" class="gallery-tile group rounded-2xl border border-white/10 bg-[#1a111d] aspect-[4/3] w-full text-right cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#f7b7cc]">
+          <img src="${item.src}" alt="1iSly" loading="lazy" class="w-full h-full object-cover object-[50%_20%]" />
+        </button>
+      `).join('');
+
+      grid.querySelectorAll('.gallery-tile').forEach(tile => {
+        tile.addEventListener('click', () => openLightbox(Number(tile.dataset.idx)));
+      });
+
+      const wrap = document.getElementById('galleryMoreWrap');
+      const moreBtn = document.getElementById('galleryMoreBtn');
+      const lessBtn = document.getElementById('galleryLessBtn');
+      const remaining = total - items.length;
+
+      if (total > GALLERY_STEP) {
+        wrap.classList.remove('hidden');
+        if (remaining > 0) {
+          moreBtn.classList.remove('hidden');
+          moreBtn.textContent = `عرض المزيد (متبقي ${remaining} صورة)`;
+        } else {
+          moreBtn.classList.add('hidden');
+        }
+        if (visibleGalleryCount > GALLERY_STEP) {
+          lessBtn.classList.remove('hidden');
+        } else {
+          lessBtn.classList.add('hidden');
+        }
+      } else {
+        wrap.classList.add('hidden');
+      }
+    }
+
+    function openLightbox(idx) {
+      const items = GALLERY_ITEMS;
+      if (!items.length) return;
+      activeLightboxIdx = (idx + items.length) % items.length;
+      const item = items[activeLightboxIdx];
+      document.getElementById('lbImg').src = item.src;
+      const lb = document.getElementById('lightbox');
+      lb.classList.remove('hidden');
+      lb.classList.add('flex');
+    }
+
+    function closeLightbox() {
+      const lb = document.getElementById('lightbox');
+      lb.classList.add('hidden');
+      lb.classList.remove('flex');
+    }
+
+    // Event bindings
+    document.getElementById('copyHandleBtn').addEventListener('click', () => {
+      copyText('@' + state.handle, 'اليوزر @' + state.handle);
+    });
+
+    document.getElementById('sharePageBtn').addEventListener('click', () => {
+      copyText(`حسابات ${state.name} الرسمية: https://kick.com/${state.handle}`, 'رابط القناة');
+    });
+
+    document.getElementById('cycleHeroBtn').addEventListener('click', () => {
+      const i = HERO_OPTIONS.indexOf(state.heroSrc);
+      state.heroSrc = HERO_OPTIONS[(i + 1) % HERO_OPTIONS.length];
+      saveState();
+      renderProfile();
+      showToast('تم تغيير خلفية البروفايل');
+    });
+
+    document.querySelectorAll('.acc-filter').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentAccFilter = btn.dataset.filter;
+        document.querySelectorAll('.acc-filter').forEach(b => {
+          b.className = 'acc-filter text-xs font-semibold px-3 py-1.5 rounded-full bg-white/5 text-[#ede2f2]/80 border border-white/10 hover:bg-white/10 transition cursor-pointer';
+        });
+        btn.className = 'acc-filter text-xs font-semibold px-3 py-1.5 rounded-full bg-[#c81e3a] text-white border border-transparent transition cursor-pointer';
+        renderAccounts();
+      });
+    });
+
+    document.getElementById('galleryMoreBtn').addEventListener('click', () => {
+      visibleGalleryCount += GALLERY_STEP;
+      renderGallery();
+    });
+    document.getElementById('galleryLessBtn').addEventListener('click', () => {
+      visibleGalleryCount = GALLERY_STEP;
+      renderGallery();
+      document.getElementById('gallery').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    document.getElementById('lbClose').addEventListener('click', closeLightbox);
+    document.getElementById('lbPrev').addEventListener('click', () => openLightbox(activeLightboxIdx - 1));
+    document.getElementById('lbNext').addEventListener('click', () => openLightbox(activeLightboxIdx + 1));
+    document.getElementById('lightbox').addEventListener('click', (e) => {
+      if (e.target.id === 'lightbox') closeLightbox();
+    });
+    document.getElementById('lbSetHero').addEventListener('click', () => {
+      const items = GALLERY_ITEMS;
+      if (!items[activeLightboxIdx]) return;
+      state.heroSrc = items[activeLightboxIdx].src;
+      saveState();
+      renderProfile();
+      closeLightbox();
+      showToast('تم تعيين الصورة كخلفية رئيسية');
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!document.getElementById('lightbox').classList.contains('hidden')) {
+        if (e.key === 'Escape') closeLightbox();
+        if (e.key === 'ArrowRight') openLightbox(activeLightboxIdx - 1);
+        if (e.key === 'ArrowLeft') openLightbox(activeLightboxIdx + 1);
+      }
+    });
+
+    // Back to top visibility & click
+    const backToTopBtn = document.getElementById('backToTop');
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 280) {
+        backToTopBtn.classList.add('visible');
+      } else {
+        backToTopBtn.classList.remove('visible');
+      }
+    }, { passive: true });
+    backToTopBtn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // Load gallery dynamically from gallery.json (falls back to built-in list)
+    async function loadGalleryJson() {
+      try {
+        const res = await fetch('./gallery.json', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data) && data.length) {
+          GALLERY_ITEMS = data.map(item => (typeof item === 'string' ? { src: item } : { src: item.src }));
+          visibleGalleryCount = GALLERY_STEP;
+          renderGallery();
+        }
+      } catch {}
+    }
+
+    // Init
+    renderProfile();
+    renderAccounts();
+    renderGallery();
+    loadGalleryJson();
+  </script>
+</body>
+</html>
