@@ -8,13 +8,14 @@
   <meta name="description" content="هنا تلاقون كل حساباتي الرسمية — 1iSly" />
   <meta name="theme-color" content="#281326" />
   <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://1sly.pages.dev/" />
   <meta property="og:title" content="1iSly | حساباتي الرسمية" />
   <meta property="og:description" content="هنا تلاقون كل حساباتي الرسمية — بث مباشر على Kick ومعرض الشخصية" />
-  <meta property="og:image" content="./images/avatar.jpg" />
+  <meta property="og:image" content="https://1sly.pages.dev/images/avatar.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="1iSly | حساباتي الرسمية" />
   <meta name="twitter:description" content="هنا تلاقون كل حساباتي الرسمية — بث مباشر على Kick ومعرض الشخصية" />
-  <meta name="twitter:image" content="./images/avatar.jpg" />
+  <meta name="twitter:image" content="https://1sly.pages.dev/images/avatar.jpg" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -32,6 +33,8 @@
       --pink-light: #f7b7cc;
       --yellow-light: #fff1a8;
       --border-soft: rgba(237, 226, 242, 0.12);
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     * { box-sizing: border-box; }
@@ -99,18 +102,32 @@
     }
 
     .account-card {
-      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, scale 160ms var(--ease-out), opacity 520ms var(--ease-soft) 0ms, translate 520ms var(--ease-soft) 0ms;
     }
     .account-card:hover {
       transform: translateY(-3px);
       border-color: var(--accent, rgba(200, 30, 58, 0.55));
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38), 0 0 18px var(--accent-glow, rgba(200, 30, 58, 0.18));
     }
+    .account-card:active {
+      transform: translateY(-1px);
+      scale: 0.975;
+    }
+    .account-card.is-in {
+      transition-delay: 0ms, 0ms, 0ms, 0ms, var(--reveal-delay, 0ms), var(--reveal-delay, 0ms);
+    }
 
     .gallery-tile {
       overflow: hidden;
       position: relative;
       cursor: pointer;
+      transition: scale 160ms var(--ease-out), opacity 520ms var(--ease-soft) 0ms, translate 520ms var(--ease-soft) 0ms;
+    }
+    .gallery-tile:active {
+      scale: 0.975;
+    }
+    .gallery-tile.is-in {
+      transition-delay: 0ms, var(--reveal-delay, 0ms), var(--reveal-delay, 0ms);
     }
     .gallery-tile img {
       transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -136,35 +153,128 @@
     }
 
     .badge-glow {
-      transition: box-shadow 0.25s ease, transform 0.25s ease;
+      transition: box-shadow 0.25s ease, transform 0.25s ease, scale 150ms var(--ease-out);
     }
     .badge-glow:hover {
       transform: translateY(-1px);
     }
+    .badge-glow:active {
+      scale: 0.97;
+    }
 
-    .reveal {
+    /* Reversible scroll-reveal: fades + slides in entering, and back out leaving (toggled by IntersectionObserver) */
+    .reveal, .reveal-item {
       opacity: 0;
-      transform: translateY(14px);
-      animation: revealUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      translate: 0 18px;
     }
-    .reveal-delay-1 { animation-delay: 0.06s; }
-    .reveal-delay-2 { animation-delay: 0.14s; }
-    .reveal-delay-3 { animation-delay: 0.22s; }
-    .reveal-delay-4 { animation-delay: 0.3s; }
-    @keyframes revealUp {
-      to { opacity: 1; transform: translateY(0); }
+    .reveal.is-in, .reveal-item.is-in {
+      opacity: 1;
+      translate: 0 0;
     }
+    .reveal {
+      transition: opacity 620ms var(--ease-soft) 0ms, translate 620ms var(--ease-soft) 0ms;
+    }
+    .reveal.is-in {
+      transition-delay: var(--reveal-delay, 0ms);
+    }
+    .reveal-delay-1 { --reveal-delay: 70ms; }
+    .reveal-delay-2 { --reveal-delay: 130ms; }
+    .reveal-delay-3 { --reveal-delay: 190ms; }
+    .reveal-delay-4 { --reveal-delay: 250ms; }
 
     #backToTop {
       opacity: 0;
       pointer-events: none;
       transform: translateY(10px);
-      transition: opacity 0.25s ease, transform 0.25s ease, background-color 0.2s ease;
+      transition: opacity 0.25s ease, transform 0.25s ease, background-color 0.2s ease, scale 150ms var(--ease-out);
     }
     #backToTop.visible {
       opacity: 1;
       pointer-events: auto;
       transform: translateY(0);
+    }
+
+    /* ===== Micro-interactions ===== */
+
+    /* 1. Tactile press feedback on buttons, chips and button-like links */
+    .press.press {
+      transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, scale;
+      transition-duration: 160ms;
+      transition-timing-function: var(--ease-out);
+    }
+    .btn-kick.press.press {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease, scale 150ms var(--ease-out);
+    }
+    .press:active {
+      scale: 0.97;
+    }
+    .btn-kick:active {
+      transform: translateY(-1px);
+      scale: 0.97;
+      box-shadow: 0 6px 18px rgba(200, 30, 58, 0.42);
+      filter: brightness(1.03);
+    }
+
+    /* 4. Hero banner crossfade */
+    #heroBannerFront {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 18%;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 500ms var(--ease-soft);
+      will-change: opacity;
+    }
+    #heroBannerFront.is-visible {
+      opacity: 1;
+    }
+
+    /* 3. Gallery lightbox open/close + image switch */
+    #lightbox {
+      opacity: 0;
+      transition: opacity 200ms var(--ease-out);
+    }
+    #lightbox.is-open {
+      opacity: 1;
+    }
+    #lightbox .lb-panel {
+      opacity: 0;
+      scale: 0.96;
+      transition: opacity 180ms var(--ease-out), scale 240ms var(--ease-out);
+    }
+    #lightbox.is-open .lb-panel {
+      opacity: 1;
+      scale: 1;
+    }
+    #lbImg {
+      transition: opacity 180ms ease, scale 220ms var(--ease-out);
+    }
+    #lbImg.is-loading {
+      opacity: 0;
+      scale: 0.985;
+    }
+
+    /* 5. Reduced motion: no movement, no press scaling, no jarring transitions */
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .reveal, .reveal-item {
+        opacity: 1 !important;
+        translate: 0 0 !important;
+        transition: none !important;
+      }
+      .press:active, .account-card:active, .gallery-tile:active, .badge-glow:active, .btn-kick:active {
+        scale: 1 !important;
+      }
+      .account-card:hover, .btn-kick:hover, .badge-glow:hover, .gallery-tile:hover img {
+        transform: none;
+      }
+      .pulse-dot { animation: none; }
+      .toast-enter { animation-duration: 0.01ms; }
+      #heroBannerFront { transition: none; }
+      #lightbox, #lightbox .lb-panel, #lbImg { transition: none; }
     }
 
     /* Subtle scrollbar */
@@ -197,9 +307,10 @@
     <section class="reveal glass rounded-3xl overflow-hidden shadow-2xl border border-white/10">
       <div class="relative h-48 sm:h-64 w-full overflow-hidden">
         <img id="heroBannerImg" src="./images/hero.jpg" alt="خلفية شخصية 1iSly" class="w-full h-full object-cover object-[50%_18%] transition-all duration-500" />
+        <img id="heroBannerFront" src="" alt="" aria-hidden="true" />
         <div class="absolute inset-0 bg-gradient-to-t from-[#120b14] via-[#281326]/45 to-transparent"></div>
         <div class="absolute top-3 left-3 flex items-center gap-2">
-          <button id="cycleHeroBtn" type="button" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-black/55 hover:bg-black/75 border border-white/15 text-[#ede2f2] backdrop-blur-md transition cursor-pointer flex items-center gap-1">
+          <button id="cycleHeroBtn" type="button" class="press text-[11px] font-medium px-2.5 py-1 rounded-full bg-black/55 hover:bg-black/75 border border-white/15 text-[#ede2f2] backdrop-blur-md transition cursor-pointer flex items-center gap-1">
             <svg class="w-3 h-3 text-[#fff1a8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
             تغيير الخلفية
           </button>
@@ -227,15 +338,15 @@
           </div>
 
           <div class="flex items-center gap-2.5 flex-wrap">
-            <a id="primaryKickBtn" href="https://kick.com/1isly" target="_blank" rel="noopener noreferrer" class="btn-kick text-white font-bold text-sm px-5 py-2.5 rounded-2xl inline-flex items-center gap-2">
+            <a id="primaryKickBtn" href="https://kick.com/1isly" target="_blank" rel="noopener noreferrer" class="press btn-kick text-white font-bold text-sm px-5 py-2.5 rounded-2xl inline-flex items-center gap-2">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M4 3h6v6h2V7h2V5h6v6h-2v2h-2v2h2v2h2v4h-6v-2h-2v-2h-2v4H4V3z"/></svg>
               <span>شاهدني على Kick</span>
             </a>
-            <button id="copyHandleBtn" type="button" class="px-3.5 py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 text-[#ede2f2] text-sm font-medium inline-flex items-center gap-1.5 transition cursor-pointer">
+            <button id="copyHandleBtn" type="button" class="press px-3.5 py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 text-[#ede2f2] text-sm font-medium inline-flex items-center gap-1.5 transition cursor-pointer">
               <svg class="w-4 h-4 text-[#f7b7cc]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               <span>نسخ اليوزر</span>
             </button>
-            <button id="sharePageBtn" type="button" title="مشاركة الصفحة" class="p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 text-[#fff1a8] transition cursor-pointer">
+            <button id="sharePageBtn" type="button" title="مشاركة الصفحة" class="press p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 text-[#fff1a8] transition cursor-pointer">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
             </button>
           </div>
@@ -262,10 +373,10 @@
         </div>
 
         <div id="accountFilters" class="flex items-center gap-1.5 flex-wrap">
-          <button type="button" data-filter="all" class="acc-filter text-xs font-semibold px-3 py-1.5 rounded-full bg-[#c81e3a] text-white border border-transparent transition cursor-pointer">الكل</button>
-          <button type="button" data-filter="stream" class="acc-filter text-xs font-semibold px-3 py-1.5 rounded-full bg-white/5 text-[#ede2f2]/80 border border-white/10 hover:bg-white/10 transition cursor-pointer">بث وألعاب</button>
-          <button type="button" data-filter="social" class="acc-filter text-xs font-semibold px-3 py-1.5 rounded-full bg-white/5 text-[#ede2f2]/80 border border-white/10 hover:bg-white/10 transition cursor-pointer">تواصل</button>
-          <button type="button" data-filter="content" class="acc-filter text-xs font-semibold px-3 py-1.5 rounded-full bg-white/5 text-[#ede2f2]/80 border border-white/10 hover:bg-white/10 transition cursor-pointer">محتوى ومقاطع</button>
+          <button type="button" data-filter="all" aria-pressed="true" class="acc-filter press text-xs font-semibold px-3 py-1.5 rounded-full bg-[#c81e3a] text-white border border-transparent transition cursor-pointer">الكل</button>
+          <button type="button" data-filter="stream" aria-pressed="false" class="acc-filter press text-xs font-semibold px-3 py-1.5 rounded-full bg-white/5 text-[#ede2f2]/80 border border-white/10 hover:bg-white/10 transition cursor-pointer">بث وألعاب</button>
+          <button type="button" data-filter="social" aria-pressed="false" class="acc-filter press text-xs font-semibold px-3 py-1.5 rounded-full bg-white/5 text-[#ede2f2]/80 border border-white/10 hover:bg-white/10 transition cursor-pointer">تواصل</button>
+          <button type="button" data-filter="content" aria-pressed="false" class="acc-filter press text-xs font-semibold px-3 py-1.5 rounded-full bg-white/5 text-[#ede2f2]/80 border border-white/10 hover:bg-white/10 transition cursor-pointer">محتوى ومقاطع</button>
         </div>
       </div>
 
@@ -292,7 +403,7 @@
             </p>
           </div>
 
-          <a id="spotlightKickBtn" href="https://kick.com/1isly" target="_blank" rel="noopener noreferrer" class="btn-kick w-full text-center py-2.5 rounded-2xl text-white font-bold text-sm transition">
+          <a id="spotlightKickBtn" href="https://kick.com/1isly" target="_blank" rel="noopener noreferrer" class="press btn-kick w-full text-center py-2.5 rounded-2xl text-white font-bold text-sm transition">
             انتقل إلى القناة على Kick ←
           </a>
         </div>
@@ -314,8 +425,8 @@
 
       <div id="galleryGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
       <div id="galleryMoreWrap" class="hidden pt-2 flex justify-center gap-2.5">
-        <button id="galleryMoreBtn" type="button" class="px-6 py-2.5 rounded-2xl bg-[#281326]/90 hover:bg-[#c81e3a] border border-[#f7b7cc]/30 text-[#ede2f2] text-sm font-semibold transition shadow-lg cursor-pointer"></button>
-        <button id="galleryLessBtn" type="button" class="hidden px-4 py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 text-[#a39cac] hover:text-white text-sm font-medium transition cursor-pointer">عرض أقل</button>
+        <button id="galleryMoreBtn" type="button" class="press px-6 py-2.5 rounded-2xl bg-[#281326]/90 hover:bg-[#c81e3a] border border-[#f7b7cc]/30 text-[#ede2f2] text-sm font-semibold transition shadow-lg cursor-pointer"></button>
+        <button id="galleryLessBtn" type="button" class="press hidden px-4 py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 text-[#a39cac] hover:text-white text-sm font-medium transition cursor-pointer">عرض أقل</button>
       </div>
     </section>
 
@@ -335,21 +446,21 @@
 
   <!-- Lightbox Modal -->
   <div id="lightbox" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/90 backdrop-blur-md">
-    <button id="lbClose" type="button" class="absolute top-4 left-4 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer" aria-label="إغلاق">
+    <button id="lbClose" type="button" class="press absolute top-4 left-4 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer transition" aria-label="إغلاق">
       <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
     </button>
 
-    <button id="lbPrev" type="button" class="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer" aria-label="السابق">
+    <button id="lbPrev" type="button" class="press absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer transition" aria-label="السابق">
       <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
     </button>
-    <button id="lbNext" type="button" class="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer" aria-label="التالي">
+    <button id="lbNext" type="button" class="press absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer transition" aria-label="التالي">
       <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
     </button>
 
-    <div class="max-w-3xl w-full flex flex-col items-center gap-3">
+    <div class="lb-panel max-w-3xl w-full flex flex-col items-center gap-3">
       <img id="lbImg" src="" alt="" class="max-h-[75vh] w-auto rounded-2xl border border-white/15 shadow-2xl object-contain" />
       <div class="flex flex-wrap items-center justify-center gap-3 text-center">
-        <button id="lbSetHero" type="button" class="text-xs px-3 py-1.5 rounded-full bg-[#c81e3a] hover:bg-[#a51630] text-white font-semibold transition cursor-pointer">
+        <button id="lbSetHero" type="button" class="press text-xs px-3 py-1.5 rounded-full bg-[#c81e3a] hover:bg-[#a51630] text-white font-semibold transition cursor-pointer">
           تعيين كخلفية رئيسية
         </button>
       </div>
@@ -357,7 +468,7 @@
   </div>
 
   <!-- Back to Top Button -->
-  <button id="backToTop" type="button" aria-label="العودة للأعلى" class="fixed bottom-5 right-5 z-40 w-11 h-11 rounded-full bg-[#281326]/90 hover:bg-[#c81e3a] border border-[#f7b7cc]/30 text-[#ede2f2] shadow-xl backdrop-blur-md flex items-center justify-center cursor-pointer">
+  <button id="backToTop" type="button" aria-label="العودة للأعلى" class="press fixed bottom-5 right-5 z-40 w-11 h-11 rounded-full bg-[#281326]/90 hover:bg-[#c81e3a] border border-[#f7b7cc]/30 text-[#ede2f2] shadow-xl backdrop-blur-md flex items-center justify-center cursor-pointer">
     <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m18 15-6-6-6 6"/></svg>
   </button>
 
@@ -459,6 +570,81 @@
     let visibleGalleryCount = GALLERY_STEP;
     let toastTimer = null;
 
+    const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const prefersReducedMotion = () => reduceMotionQuery.matches;
+
+    // Reversible scroll-reveal: reveal on entering, un-reveal when fully out of view.
+    // The 0 -> 0.15 ratio dead-zone acts as hysteresis so edges never flicker.
+    let revealObserver = null;
+    if ('IntersectionObserver' in window) {
+      revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          const el = entry.target;
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.15) {
+            el.classList.add('is-in');
+          } else if (!entry.isIntersecting) {
+            el.classList.remove('is-in');
+          }
+        });
+      }, { threshold: [0, 0.15, 0.4], rootMargin: '0px 0px -6% 0px' });
+    }
+
+    function registerRevealTargets(root) {
+      const scope = root || document;
+      const targets = scope.querySelectorAll('.reveal:not(.is-in), .reveal-item:not(.is-in)');
+      if (!targets.length) return;
+      if (!revealObserver || prefersReducedMotion()) {
+        targets.forEach(el => el.classList.add('is-in'));
+        return;
+      }
+      targets.forEach(el => revealObserver.observe(el));
+    }
+
+    if (reduceMotionQuery.addEventListener) {
+      reduceMotionQuery.addEventListener('change', () => {
+        if (prefersReducedMotion()) {
+          document.querySelectorAll('.reveal, .reveal-item').forEach(el => el.classList.add('is-in'));
+        }
+      });
+    }
+
+    // Hero banner crossfade: a second layer fades over the base image, then swaps the base
+    const HERO_FADE_MS = 500;
+    let heroFadeToken = 0;
+    let heroFadeTimer = null;
+    function setHeroBanner(src, animate) {
+      const base = document.getElementById('heroBannerImg');
+      const front = document.getElementById('heroBannerFront');
+      const token = ++heroFadeToken;
+      clearTimeout(heroFadeTimer);
+      if (!animate || prefersReducedMotion() || !front || base.getAttribute('src') === src) {
+        base.setAttribute('src', src);
+        if (front) front.classList.remove('is-visible');
+        return;
+      }
+      let started = false;
+      const run = () => {
+        if (started || token !== heroFadeToken) return;
+        started = true;
+        requestAnimationFrame(() => {
+          if (token !== heroFadeToken) return;
+          front.classList.add('is-visible');
+          heroFadeTimer = setTimeout(() => {
+            if (token !== heroFadeToken) return;
+            base.setAttribute('src', src);
+            requestAnimationFrame(() => front.classList.remove('is-visible'));
+          }, HERO_FADE_MS + 40);
+        });
+      };
+      front.setAttribute('src', src);
+      if (front.complete && front.naturalWidth) run();
+      else {
+        front.addEventListener('load', run, { once: true });
+        front.addEventListener('error', run, { once: true });
+        setTimeout(run, 500);
+      }
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -536,11 +722,11 @@
       return 'https://' + url;
     }
 
-    function renderProfile() {
+    function renderProfile(animateHero = false) {
       document.getElementById('displayNameText').textContent = state.name;
       document.getElementById('handleText').textContent = state.handle;
       document.getElementById('bioText').textContent = state.bio;
-      document.getElementById('heroBannerImg').src = state.heroSrc;
+      setHeroBanner(state.heroSrc, animateHero);
 
       const kickAcc = state.accounts.find(a => a.id === 'kick');
       const kickUrl = safeUrl(kickAcc ? kickAcc.url : 'https://kick.com/1isly');
@@ -557,10 +743,10 @@
         return;
       }
 
-      grid.innerHTML = list.map(acc => {
+      grid.innerHTML = list.map((acc, idx) => {
         const spanClass = (acc.featured && currentAccFilter === 'all') ? 'sm:col-span-2' : '';
         return `
-          <article class="account-card glass rounded-2xl p-4 flex items-center justify-between gap-3 ${spanClass}" style="--accent:${acc.accent}; --accent-glow:${acc.glow};">
+          <article class="account-card reveal-item glass rounded-2xl p-4 flex items-center justify-between gap-3 ${spanClass}" style="--accent:${acc.accent}; --accent-glow:${acc.glow}; --reveal-delay:${Math.min(idx, 6) * 55}ms;">
             <a href="${safeUrl(acc.url)}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3.5 min-w-0 flex-1 group">
               <div class="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border border-white/10 transition-transform group-hover:scale-105" style="background: linear-gradient(135deg, ${acc.accent}33, rgba(40,19,38,0.85)); color:${acc.accent};">
                 ${acc.icon}
@@ -574,10 +760,10 @@
               </div>
             </a>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" data-copy="${acc.handle}" data-label="${acc.name}" title="نسخ اليوزر" class="copy-acc-btn p-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-[#ede2f2]/80 hover:text-white transition cursor-pointer">
+              <button type="button" data-copy="${acc.handle}" data-label="${acc.name}" title="نسخ اليوزر" class="copy-acc-btn press p-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-[#ede2f2]/80 hover:text-white transition cursor-pointer">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               </button>
-              <a href="${safeUrl(acc.url)}" target="_blank" rel="noopener noreferrer" title="فتح الحساب" class="p-2 rounded-xl bg-white/5 hover:bg-[#c81e3a] border border-white/10 text-white transition">
+              <a href="${safeUrl(acc.url)}" target="_blank" rel="noopener noreferrer" title="فتح الحساب" class="press p-2 rounded-xl bg-white/5 hover:bg-[#c81e3a] border border-white/10 text-white transition">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
               </a>
             </div>
@@ -592,22 +778,35 @@
           copyText(btn.dataset.copy, `يوزر ${btn.dataset.label}`);
         });
       });
+
+      registerRevealTargets(grid);
     }
 
-    function renderGallery() {
+    function renderGallery(shownCount = 0) {
       const grid = document.getElementById('galleryGrid');
       const total = GALLERY_ITEMS.length;
       const items = GALLERY_ITEMS.slice(0, visibleGalleryCount);
 
-      grid.innerHTML = items.map((item, idx) => `
-        <button type="button" data-idx="${idx}" class="gallery-tile group rounded-2xl border border-white/10 bg-[#1a111d] aspect-[4/3] w-full text-right cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#f7b7cc]">
+      grid.innerHTML = items.map((item, idx) => {
+        // Tiles that were already on screen keep their shown state; new ones reveal in
+        const shownClass = idx < shownCount ? ' is-in' : ' reveal-item';
+        return `
+        <button type="button" data-idx="${idx}" class="gallery-tile${shownClass} group rounded-2xl border border-white/10 bg-[#1a111d] aspect-[4/3] w-full text-right cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#f7b7cc]" style="--reveal-delay:${(idx % GALLERY_STEP) * 50}ms;">
           <img src="${item.src}" alt="1iSly" loading="lazy" class="w-full h-full object-cover object-[50%_20%]" />
         </button>
-      `).join('');
+      `;}).join('');
 
       grid.querySelectorAll('.gallery-tile').forEach(tile => {
         tile.addEventListener('click', () => openLightbox(Number(tile.dataset.idx)));
       });
+
+      // Watch every tile so revealed ones can fade back out when they leave the viewport
+      const tiles = grid.querySelectorAll('.gallery-tile');
+      if (revealObserver && !prefersReducedMotion()) {
+        tiles.forEach(t => revealObserver.observe(t));
+      } else {
+        tiles.forEach(t => t.classList.add('is-in'));
+      }
 
       const wrap = document.getElementById('galleryMoreWrap');
       const moreBtn = document.getElementById('galleryMoreBtn');
@@ -632,21 +831,67 @@
       }
     }
 
-    function openLightbox(idx) {
+    // Lightbox image crossfade: fade the current image out, swap src, fade the new one in
+    let lbImgToken = 0;
+    let lbSwapTimer = null;
+    function applyLightboxImage(src, animate) {
+      const img = document.getElementById('lbImg');
+      const token = ++lbImgToken;
+      clearTimeout(lbSwapTimer);
+      if (!animate || prefersReducedMotion()) {
+        img.classList.remove('is-loading');
+        img.setAttribute('src', src);
+        return;
+      }
+      img.classList.add('is-loading');
+      lbSwapTimer = setTimeout(() => {
+        if (token !== lbImgToken) return;
+        let revealed = false;
+        const reveal = () => {
+          if (revealed || token !== lbImgToken) return;
+          revealed = true;
+          requestAnimationFrame(() => {
+            if (token === lbImgToken) img.classList.remove('is-loading');
+          });
+        };
+        img.addEventListener('load', reveal, { once: true });
+        img.addEventListener('error', reveal, { once: true });
+        img.setAttribute('src', src);
+        if (img.complete && img.naturalWidth) reveal();
+        setTimeout(reveal, 450);
+      }, 140);
+    }
+
+    let lbCloseTimer = null;
+    const LB_CLOSE_MS = 240;
+    function openLightbox(idx, animateImage = false) {
       const items = GALLERY_ITEMS;
       if (!items.length) return;
       activeLightboxIdx = (idx + items.length) % items.length;
       const item = items[activeLightboxIdx];
-      document.getElementById('lbImg').src = item.src;
       const lb = document.getElementById('lightbox');
+      clearTimeout(lbCloseTimer);
+      applyLightboxImage(item.src, animateImage && !lb.classList.contains('hidden'));
+      const wasHidden = lb.classList.contains('hidden');
       lb.classList.remove('hidden');
       lb.classList.add('flex');
+      if (!lb.classList.contains('is-open')) {
+        if (wasHidden) void lb.offsetWidth; // flush the hidden state so the fade/scale transition runs
+        requestAnimationFrame(() => lb.classList.add('is-open'));
+      }
     }
 
     function closeLightbox() {
       const lb = document.getElementById('lightbox');
-      lb.classList.add('hidden');
-      lb.classList.remove('flex');
+      if (lb.classList.contains('hidden')) return;
+      lb.classList.remove('is-open');
+      clearTimeout(lbCloseTimer);
+      const finish = () => {
+        lb.classList.add('hidden');
+        lb.classList.remove('flex');
+      };
+      if (prefersReducedMotion()) finish();
+      else lbCloseTimer = setTimeout(finish, LB_CLOSE_MS);
     }
 
     // Event bindings
@@ -662,34 +907,49 @@
       const i = HERO_OPTIONS.indexOf(state.heroSrc);
       state.heroSrc = HERO_OPTIONS[(i + 1) % HERO_OPTIONS.length];
       saveState();
-      renderProfile();
+      renderProfile(true);
       showToast('تم تغيير خلفية البروفايل');
     });
 
+    // Filter chips: toggle only color tokens so the state change transitions smoothly
+    function setActiveFilterChip(activeBtn) {
+      document.querySelectorAll('.acc-filter').forEach(b => {
+        const on = b === activeBtn;
+        b.classList.toggle('bg-[#c81e3a]', on);
+        b.classList.toggle('text-white', on);
+        b.classList.toggle('border-transparent', on);
+        b.classList.toggle('bg-white/5', !on);
+        b.classList.toggle('text-[#ede2f2]/80', !on);
+        b.classList.toggle('border-white/10', !on);
+        b.classList.toggle('hover:bg-white/10', !on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+
     document.querySelectorAll('.acc-filter').forEach(btn => {
       btn.addEventListener('click', () => {
+        if (btn.getAttribute('aria-pressed') === 'true') return;
         currentAccFilter = btn.dataset.filter;
-        document.querySelectorAll('.acc-filter').forEach(b => {
-          b.className = 'acc-filter text-xs font-semibold px-3 py-1.5 rounded-full bg-white/5 text-[#ede2f2]/80 border border-white/10 hover:bg-white/10 transition cursor-pointer';
-        });
-        btn.className = 'acc-filter text-xs font-semibold px-3 py-1.5 rounded-full bg-[#c81e3a] text-white border border-transparent transition cursor-pointer';
+        setActiveFilterChip(btn);
         renderAccounts();
       });
     });
 
     document.getElementById('galleryMoreBtn').addEventListener('click', () => {
+      const shown = visibleGalleryCount;
       visibleGalleryCount += GALLERY_STEP;
-      renderGallery();
+      renderGallery(shown);
     });
     document.getElementById('galleryLessBtn').addEventListener('click', () => {
+      const shown = visibleGalleryCount;
       visibleGalleryCount = GALLERY_STEP;
-      renderGallery();
-      document.getElementById('gallery').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      renderGallery(shown);
+      document.getElementById('gallery').scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
     });
 
     document.getElementById('lbClose').addEventListener('click', closeLightbox);
-    document.getElementById('lbPrev').addEventListener('click', () => openLightbox(activeLightboxIdx - 1));
-    document.getElementById('lbNext').addEventListener('click', () => openLightbox(activeLightboxIdx + 1));
+    document.getElementById('lbPrev').addEventListener('click', () => openLightbox(activeLightboxIdx - 1, true));
+    document.getElementById('lbNext').addEventListener('click', () => openLightbox(activeLightboxIdx + 1, true));
     document.getElementById('lightbox').addEventListener('click', (e) => {
       if (e.target.id === 'lightbox') closeLightbox();
     });
@@ -698,7 +958,7 @@
       if (!items[activeLightboxIdx]) return;
       state.heroSrc = items[activeLightboxIdx].src;
       saveState();
-      renderProfile();
+      renderProfile(true);
       closeLightbox();
       showToast('تم تعيين الصورة كخلفية رئيسية');
     });
@@ -706,8 +966,8 @@
     document.addEventListener('keydown', (e) => {
       if (!document.getElementById('lightbox').classList.contains('hidden')) {
         if (e.key === 'Escape') closeLightbox();
-        if (e.key === 'ArrowRight') openLightbox(activeLightboxIdx - 1);
-        if (e.key === 'ArrowLeft') openLightbox(activeLightboxIdx + 1);
+        if (e.key === 'ArrowRight') openLightbox(activeLightboxIdx - 1, true);
+        if (e.key === 'ArrowLeft') openLightbox(activeLightboxIdx + 1, true);
       }
     });
 
@@ -721,7 +981,7 @@
       }
     }, { passive: true });
     backToTopBtn.addEventListener('click', () => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
     });
 
     // Load gallery dynamically from gallery.json (falls back to built-in list)
@@ -738,10 +998,14 @@
       } catch {}
     }
 
+    // Enable :active press feedback on iOS Safari (needs a touch listener on the document)
+    document.addEventListener('touchstart', () => {}, { passive: true });
+
     // Init
     renderProfile();
     renderAccounts();
     renderGallery();
+    registerRevealTargets(document);
     loadGalleryJson();
   </script>
 </body>

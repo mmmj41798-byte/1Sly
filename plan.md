@@ -9,7 +9,9 @@
 
 ## Phase 2: GitHub & Cloudflare Pages Deploy
 - [x] Initialize Git repo in `~/Project/1SliAc` and push to GitHub. (`main` pushed to https://github.com/mmmj41798-byte/1Sly — 11 images + index.html + gallery.json confirmed on remote)
-- [ ] Connect repo to Cloudflare Pages (Framework preset: `None`, Build output: `/`).
+- [x] Pre-deploy polish — absolute social meta: `og:url` = `https://1sly.pages.dev/`, `og:image` and `twitter:image` = `https://1sly.pages.dev/images/avatar.jpg` (Tailwind CDN kept as-is for now).
+- [x] Pre-deploy polish — subtle micro-interactions: tactile press feedback (`scale` on `:active`) for buttons, chips, account cards, hero badges and gallery tiles; smooth chip + staggered card transition on filter switch; lightbox fade + slight scale open/close and image crossfade; hero banner two-layer crossfade; reversible `IntersectionObserver` scroll-reveal (fade + slide in/out, ratio hysteresis to avoid edge flicker) on sections, account cards and gallery tiles; full `prefers-reduced-motion` support. Verified with jsdom smoke tests (35 assertions + reduced-motion run, 0 JS errors).
+- [ ] Connect repo to Cloudflare Pages (Framework preset: `None`, Build output: `/`, production domain `https://1sly.pages.dev/`).
 - [ ] Verify live site on desktop and mobile (including Open Graph preview when shared).
 
 ## Phase 3: Free Automatic Gallery Sync (Discord -> GitHub Actions -> Cloudflare R2)
