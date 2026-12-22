@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Sync the dedicated Discord gallery channel into the static site.
+"""Sync the dedicated Discord gallery and avatar channels into the static site.
 
 Card-free pipeline (100% free, no Cloudflare R2):
-    Discord channel -> this script (GitHub Actions) -> images/gallery/ + gallery.json
+    Discord channels -> this script (GitHub Actions)
+    -> images/gallery/ + gallery.json
+    -> images/avatar.jpg + images/hero.jpg
     -> commit & push -> Cloudflare Pages auto-deploy
 
 Safety rules:
@@ -11,10 +13,15 @@ Safety rules:
   * Only attachment-id files inside images/gallery/ are ever deleted. The 8 starter
     photos in images/ are never touched.
   * gallery.json always ends with the 8 starter photos, so the gallery is never empty.
+  * Avatar messages are read only from DISCORD_AVATAR_CHANNEL_ID and must be an exact
+    ``avatar`` / ``افتار`` command with exactly one valid raster image attachment.
+    Avatar images only update images/avatar.jpg and images/hero.jpg; they never enter
+    images/gallery/ or gallery.json. Any failure leaves the current files unchanged.
 
 Environment variables:
-  DISCORD_BOT_TOKEN    Bot token (GitHub Secret)
-  DISCORD_CHANNEL_ID   Gallery channel ID (GitHub Secret)
+  DISCORD_BOT_TOKEN           Bot token (GitHub Secret)
+  DISCORD_CHANNEL_ID          Gallery channel ID (GitHub Secret)
+  DISCORD_AVATAR_CHANNEL_ID   Avatar channel ID (GitHub Secret, optional)
 """
 
 from __future__ import annotations
@@ -29,11 +36,13 @@ from typing import Any
 from urllib.parse import urlsplit
 
 import requests
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 ROOT = Path(__file__).resolve().parent.parent
 GALLERY_DIR = ROOT / "images" / "gallery"
 GALLERY_JSON = ROOT / "gallery.json"
+AVATAR_DEST = ROOT / "images" / "avatar.jpg"
+HERO_DEST = ROOT / "images" / "hero.jpg"
 
 # Starter photos that ship with the site. They live in images/ and are NEVER deleted
 # or modified by this script; they always sit at the end of gallery.json.
@@ -55,6 +64,18 @@ MAX_WIDTH = 1280
 WEBP_QUALITY = 80
 REQUEST_TIMEOUT = 30
 MAX_RATE_LIMIT_RETRIES = 3
+
+# Avatar/hero sync settings. Only one image from the avatar channel is used for both
+# fixed site paths; image bytes never touch gallery.json or images/gallery/.
+AVATAR_COMMANDS = {"avatar", "افتار"}
+AVATAR_ALLOWED_MIME_TYPES = {"image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"}
+AVATAR_ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP", "GIF"}
+AVATAR_MAX_WIDTH = 1280
+AVATAR_MAX_DIMENSION = 8192
+AVATAR_MAX_PIXELS = 25_000_000
+AVATAR_MAX_BYTES = 25 * 1024 * 1024
+AVATAR_JPEG_QUALITY = 85
+AVATAR_BACKGROUND = (27, 17, 28)
 
 # Application flags (https://docs.discord.com/developers/resources/application#application-object-application-flags)
 # Without one of these, Discord strips content/embeds/attachments/components from
@@ -293,6 +314,202 @@ def sync_attachment(att: dict[str, Any], headers: dict[str, str]) -> Path:
 
 
 # --------------------------------------------------------------------------- #
+# Avatar / hero sync
+# --------------------------------------------------------------------------- #
+def is_avatar_image_attachment(att: dict[str, Any]) -> tuple[bool, str]:
+    """Check that an attachment is an acceptable raster image for avatar sync.
+
+    SVG and non-raster MIME types are rejected explicitly; Pillow still validates
+    and decodes the actual bytes before anything is written.
+    """
+    filename = str(att.get("filename") or "").strip()
+    lower_name = filename.lower()
+    ctype = str(att.get("content_type") or "").split(";")[0].strip().lower()
+    url = str(att.get("url") or "").strip()
+    url_path = urlsplit(url).path.lower() if url else ""
+
+    if not url:
+        return False, "missing attachment url"
+    if ctype in ("image/svg+xml", "image/svg") or lower_name.endswith(".svg") or url_path.endswith(".svg"):
+        return False, "SVG files are not supported"
+    if ctype:
+        if ctype not in AVATAR_ALLOWED_MIME_TYPES:
+            return False, f"unsupported content_type {ctype!r}"
+    elif not (lower_name.endswith(IMAGE_EXTENSIONS) or url_path.endswith(IMAGE_EXTENSIONS)):
+        return False, f"not an accepted raster image (filename={filename!r})"
+    return True, "valid raster image attachment"
+
+
+def find_avatar_candidate(messages: list[dict[str, Any]]) -> tuple[dict[str, Any] | None, int, int]:
+    """Return the newest valid avatar command attachment, plus command/ignored counts."""
+    commands = 0
+    ignored = 0
+    for msg in messages:  # newest-first already
+        author = msg.get("author") or {}
+        if author.get("bot"):
+            continue
+        content = str(msg.get("content") or "").strip()
+        if content not in AVATAR_COMMANDS:
+            continue
+        commands += 1
+        attachments = msg.get("attachments") or []
+        if len(attachments) != 1:
+            ignored += 1
+            continue
+        att = attachments[0]
+        if not isinstance(att, dict) or not is_avatar_image_attachment(att)[0]:
+            ignored += 1
+            continue
+        return att, commands, ignored
+    return None, commands, ignored
+
+
+def process_avatar_image(raw: bytes) -> bytes:
+    """Validate, decode, EXIF-correct, bound, and re-encode an avatar as JPEG."""
+    if not raw:
+        raise ValueError("empty image data")
+    if len(raw) > AVATAR_MAX_BYTES:
+        raise ValueError(f"image is larger than {AVATAR_MAX_BYTES} bytes")
+
+    try:
+        with Image.open(io.BytesIO(raw)) as opened:
+            fmt = (opened.format or "").upper()
+            if fmt not in AVATAR_ALLOWED_FORMATS:
+                raise ValueError(f"unsupported image format {fmt or 'unknown'!r}")
+            width, height = opened.size
+            if width <= 0 or height <= 0:
+                raise ValueError("invalid image dimensions")
+            if width > AVATAR_MAX_DIMENSION or height > AVATAR_MAX_DIMENSION:
+                raise ValueError(
+                    f"image dimensions {width}x{height} exceed {AVATAR_MAX_DIMENSION}px limit"
+                )
+            if width * height > AVATAR_MAX_PIXELS:
+                raise ValueError(
+                    f"image pixel count {width * height} exceeds {AVATAR_MAX_PIXELS} limit"
+                )
+            opened.seek(0)
+            opened.load()  # force full decode so corrupt/truncated images fail here
+            img = ImageOps.exif_transpose(opened)
+            has_alpha = "transparency" in img.info or img.mode in ("RGBA", "LA", "PA")
+            if has_alpha:
+                rgba = img.convert("RGBA")
+                out = Image.new("RGB", rgba.size, AVATAR_BACKGROUND)
+                out.paste(rgba, mask=rgba.getchannel("A"))
+            elif img.mode != "RGB":
+                out = img.convert("RGB")
+            else:
+                out = img.copy()
+            if out.width > AVATAR_MAX_WIDTH:
+                new_height = max(1, round(out.height * AVATAR_MAX_WIDTH / out.width))
+                out = out.resize((AVATAR_MAX_WIDTH, new_height), Image.Resampling.LANCZOS)
+            buf = io.BytesIO()
+            out.save(buf, format="JPEG", quality=AVATAR_JPEG_QUALITY, optimize=True)
+            jpeg_data = buf.getvalue()
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
+        raise ValueError(f"invalid or corrupt image: {exc}") from exc
+
+    with Image.open(io.BytesIO(jpeg_data)) as check:
+        if (check.format or "").upper() != "JPEG":
+            raise ValueError("converted image is not valid JPEG")
+        check.verify()
+    return jpeg_data
+
+
+def apply_avatar_image(jpeg_data: bytes) -> list[str]:
+    """Atomically update avatar.jpg and hero.jpg in place. Returns changed filenames."""
+    changes: dict[Path, bytes | None] = {}
+    for dest in (AVATAR_DEST, HERO_DEST):
+        old = dest.read_bytes() if dest.is_file() else None
+        if old != jpeg_data:
+            changes[dest] = old
+    if not changes:
+        return []
+
+    tmps: dict[Path, Path] = {}
+    replaced: list[Path] = []
+    try:
+        for dest in changes:
+            tmp = dest.with_name(dest.name + ".tmp")
+            tmp.write_bytes(jpeg_data)
+            tmps[dest] = tmp
+        for dest, tmp in list(tmps.items()):
+            os.replace(tmp, dest)
+            replaced.append(dest)
+    except Exception:
+        # If the second replace fails after the first succeeds, restore the first.
+        for dest in reversed(replaced):
+            old = changes[dest]
+            rollback = dest.with_name(dest.name + ".rollback.tmp")
+            try:
+                if old is None:
+                    dest.unlink(missing_ok=True)
+                else:
+                    rollback.write_bytes(old)
+                    os.replace(rollback, dest)
+            finally:
+                rollback.unlink(missing_ok=True)
+        raise
+    finally:
+        for tmp in tmps.values():
+            tmp.unlink(missing_ok=True)
+    return [dest.name for dest in changes]
+
+
+def sync_avatar_channel(avatar_channel_id: str, gallery_channel_id: str, headers: dict[str, str]) -> None:
+    """Sync the newest valid avatar command image into avatar.jpg + hero.jpg."""
+    if not avatar_channel_id:
+        print("Avatar sync skipped: DISCORD_AVATAR_CHANNEL_ID is not set; current avatar/hero kept.")
+        return
+    if not avatar_channel_id.isdigit():
+        print(
+            "WARNING: DISCORD_AVATAR_CHANNEL_ID is invalid (must be numeric); "
+            "avatar sync skipped, current avatar/hero kept.",
+            file=sys.stderr,
+        )
+        return
+    if avatar_channel_id == gallery_channel_id:
+        print(
+            "WARNING: DISCORD_AVATAR_CHANNEL_ID must differ from DISCORD_CHANNEL_ID; "
+            "avatar sync skipped, current avatar/hero kept.",
+            file=sys.stderr,
+        )
+        return
+
+    try:
+        messages = fetch_all_messages(avatar_channel_id, headers)
+    except RuntimeError as exc:
+        print(f"WARNING: avatar channel fetch failed; current avatar/hero kept: {exc}", file=sys.stderr)
+        return
+
+    candidate, commands, ignored = find_avatar_candidate(messages)
+    if candidate is None:
+        print(
+            f"Synced avatar: messages scanned={len(messages)} | commands={commands} ignored={ignored} | "
+            "updated=False (no valid avatar command image; current avatar/hero kept)"
+        )
+        return
+
+    att_id = str(candidate.get("id") or "")
+    try:
+        raw = api_get(str(candidate["url"]), headers).content
+        jpeg_data = process_avatar_image(raw)
+        changed_files = apply_avatar_image(jpeg_data)
+    except Exception as exc:  # noqa: BLE001 - avatar failure must never affect gallery sync
+        print(
+            f"WARNING: avatar image {att_id} ({candidate.get('filename')}) skipped; "
+            f"current avatar/hero kept: {exc}",
+            file=sys.stderr,
+        )
+        return
+
+    updated = bool(changed_files)
+    print(
+        f"Synced avatar: messages scanned={len(messages)} | commands={commands} ignored={ignored} | "
+        f"candidate={att_id} | updated={updated} changed_files={','.join(changed_files) if changed_files else 'none'}"
+    )
+
+
+# --------------------------------------------------------------------------- #
 # Main
 # --------------------------------------------------------------------------- #
 def main() -> int:
@@ -398,6 +615,12 @@ def main() -> int:
         f"downloaded={downloaded} skipped={skipped} failed={failed} deleted={len(deleted)} | "
         f"gallery.json entries={len(gallery)} changed={json_changed}"
     )
+
+    avatar_channel_id = (os.environ.get("DISCORD_AVATAR_CHANNEL_ID") or "").strip()
+    try:
+        sync_avatar_channel(avatar_channel_id, channel_id, headers)
+    except Exception as exc:  # noqa: BLE001 - keep gallery sync working regardless of avatar issues
+        print(f"WARNING: avatar sync failed; current avatar/hero kept: {exc}", file=sys.stderr)
     return 0
 
 
