@@ -26,6 +26,7 @@ import sys
 import time
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import requests
 from PIL import Image, ImageOps
@@ -110,6 +111,7 @@ def fetch_all_messages(channel_id: str, headers: dict[str, str]) -> list[dict[st
             break
 
         messages.extend(page)
+        print(f"[diag] fetched page: {len(page)} message(s), cursor before={before!r}")
         next_before = str(page[-1].get("id") or "")
         if not next_before or next_before == before:
             raise RuntimeError("Discord pagination did not advance (repeated cursor); aborting.")
@@ -121,10 +123,65 @@ def fetch_all_messages(channel_id: str, headers: dict[str, str]) -> list[dict[st
 # --------------------------------------------------------------------------- #
 # Helpers
 # --------------------------------------------------------------------------- #
+def classify_attachment(att: dict[str, Any]) -> tuple[bool, str]:
+    """Decide if an attachment is an image. Returns (accepted, human-readable reason).
+
+    Accepts based on BOTH the Discord content_type (image/*) AND the filename /
+    URL extension (.jpg, .jpeg, .png, .webp, .gif).
+    """
+    filename = str(att.get("filename") or "").strip()
+    ctype = str(att.get("content_type") or "").split(";")[0].strip().lower()
+    url = str(att.get("url") or "").strip()
+    lower_name = filename.lower()
+    url_path = urlsplit(url).path.lower() if url else ""
+
+    if not url:
+        return False, "missing attachment url"
+
+    if ctype.startswith("image/"):
+        return True, f"content_type {ctype!r} starts with 'image/'"
+    if lower_name.endswith(IMAGE_EXTENSIONS):
+        return True, f"filename {filename!r} has an accepted image extension"
+    if url_path.endswith(IMAGE_EXTENSIONS):
+        return True, f"attachment url path {url_path!r} has an accepted image extension"
+
+    return False, f"not an image (filename={filename!r}, content_type={ctype or None!r})"
+
+
 def is_image_attachment(att: dict[str, Any]) -> bool:
-    ctype = str(att.get("content_type") or "").lower()
-    filename = str(att.get("filename") or "").lower()
-    return ctype.startswith("image/") or filename.endswith(IMAGE_EXTENSIONS)
+    return classify_attachment(att)[0]
+
+
+def diagnose_messages(channel_id: str, messages: list[dict[str, Any]]) -> None:
+    """TEMPORARY diagnostics: dump everything Discord returned for every message."""
+    print(f"[diag] channel read: DISCORD_CHANNEL_ID={channel_id}")
+    print(f"[diag] endpoint: GET {API_BASE}/channels/{channel_id}/messages?limit=100 (paginated with before=)")
+    print(f"[diag] total messages fetched: {len(messages)}")
+    for idx, msg in enumerate(messages):
+        atts = msg.get("attachments") or []
+        embeds = msg.get("embeds") or []
+        author = msg.get("author") or {}
+        print(
+            f"[diag] --- message[{idx}] id={msg.get('id')} channel_id={msg.get('channel_id')} "
+            f"type={msg.get('type')} timestamp={msg.get('timestamp')} "
+            f"attachments={len(atts)} embeds={len(embeds)} "
+            f"author={author.get('username')!r} bot={author.get('bot')}"
+        )
+        print(f"[diag]     content: {msg.get('content')!r}")
+        print(f"[diag]     embeds: {json.dumps(embeds, ensure_ascii=False)[:4000]}")
+        if msg.get("sticker_items"):
+            print(f"[diag]     sticker_items: {json.dumps(msg.get('sticker_items'), ensure_ascii=False)[:1000]}")
+        for a_idx, att in enumerate(atts):
+            accepted, reason = classify_attachment(att)
+            print(
+                f"[diag]     attachment[{a_idx}] id={att.get('id')} filename={att.get('filename')!r} "
+                f"content_type={att.get('content_type')!r} size={att.get('size')} "
+                f"width={att.get('width')} height={att.get('height')}"
+            )
+            print(f"[diag]     attachment[{a_idx}] url={att.get('url')!r}")
+            print(f"[diag]     attachment[{a_idx}] -> {'ACCEPTED' if accepted else 'SKIPPED'}: {reason}")
+        if not atts:
+            print("[diag]     (message has 0 attachments)")
 
 
 def collect_image_attachments(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -136,8 +193,11 @@ def collect_image_attachments(messages: list[dict[str, Any]]) -> list[dict[str, 
             att_id = str(att.get("id") or "")
             if not att_id or att_id in seen:
                 continue
-            if not is_image_attachment(att) or not att.get("url"):
+            accepted, reason = classify_attachment(att)
+            if not accepted:
+                print(f"[diag] attachment {att_id} skipped: {reason}")
                 continue
+            print(f"[diag] attachment {att_id} accepted: {reason}")
             seen.add(att_id)
             items.append(att)
     return items
@@ -215,6 +275,9 @@ def main() -> int:
         print("Aborting: existing gallery left untouched.", file=sys.stderr)
         return 1
 
+    # TEMPORARY: dump every fetched message so we can see what Discord actually returned.
+    diagnose_messages(channel_id, messages)
+
     attachments = collect_image_attachments(messages)
     GALLERY_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -243,26 +306,44 @@ def main() -> int:
 
     # 3) True mirror: delete synced files whose attachment id is gone from Discord.
     #    Only numeric-id .webp/.gif files inside images/gallery/ are eligible.
+    #    Safety: if Discord yielded ZERO usable images, skip deletion entirely so an
+    #    empty/misconfigured read can never wipe the existing gallery.
     deleted: list[str] = []
-    for path in sorted(GALLERY_DIR.iterdir()):
-        if path.is_file() and path.suffix.lower() in SYNCED_SUFFIXES and path.stem.isdigit():
-            if path.stem not in keep_ids:
-                path.unlink()
-                deleted.append(path.name)
-        elif path.is_file() and path.name.endswith(".tmp"):
-            path.unlink(missing_ok=True)
+    if attachments:
+        for path in sorted(GALLERY_DIR.iterdir()):
+            if path.is_file() and path.suffix.lower() in SYNCED_SUFFIXES and path.stem.isdigit():
+                if path.stem not in keep_ids:
+                    path.unlink()
+                    deleted.append(path.name)
+            elif path.is_file() and path.name.endswith(".tmp"):
+                path.unlink(missing_ok=True)
+    else:
+        print("[diag] 0 image attachments found -> stale-file deletion skipped to protect the existing gallery.")
 
     # 4) gallery.json: synced photos (newest-first) + the 8 starter photos.
-    gallery: list[dict[str, str]] = [{"src": f"./images/gallery/{p.name}"} for p in entries]
-    gallery.extend({"src": src} for src in STARTER_PHOTOS)
-    new_content = json.dumps(gallery, ensure_ascii=False, indent=2) + "\n"
-
+    #    Safety: when Discord yielded zero usable images, leave gallery.json untouched
+    #    so existing entries are never dropped by an empty/misconfigured read.
     old_content = GALLERY_JSON.read_text(encoding="utf-8") if GALLERY_JSON.is_file() else None
-    json_changed = old_content != new_content
-    if json_changed:
-        tmp = GALLERY_JSON.with_name(GALLERY_JSON.name + ".tmp")
-        tmp.write_text(new_content, encoding="utf-8")
-        os.replace(tmp, GALLERY_JSON)
+    json_changed = False
+    if attachments:
+        gallery: list[dict[str, str]] = [{"src": f"./images/gallery/{p.name}"} for p in entries]
+        gallery.extend({"src": src} for src in STARTER_PHOTOS)
+        new_content = json.dumps(gallery, ensure_ascii=False, indent=2) + "\n"
+        json_changed = old_content != new_content
+        if json_changed:
+            tmp = GALLERY_JSON.with_name(GALLERY_JSON.name + ".tmp")
+            tmp.write_text(new_content, encoding="utf-8")
+            os.replace(tmp, GALLERY_JSON)
+    else:
+        gallery = []
+        if old_content:
+            try:
+                parsed = json.loads(old_content)
+                if isinstance(parsed, list):
+                    gallery = parsed
+            except ValueError:
+                pass
+        print("[diag] 0 image attachments found -> gallery.json left unchanged.")
 
     for src in STARTER_PHOTOS:
         if not (ROOT / src.lstrip("./")).is_file():
