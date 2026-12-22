@@ -40,3 +40,7 @@ temp/
 # mirrored from the Discord gallery channel by scripts/sync_gallery.py
 # (.github/workflows/sync-gallery.yml commits them back to main).
 !images/gallery/
+
+# Local-only project docs (kept on disk for local agent context, not tracked)
+AGENTS.md
+plan.md
