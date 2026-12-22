@@ -56,6 +56,12 @@ WEBP_QUALITY = 80
 REQUEST_TIMEOUT = 30
 MAX_RATE_LIMIT_RETRIES = 3
 
+# Application flags (https://docs.discord.com/developers/resources/application#application-object-application-flags)
+# Without one of these, Discord strips content/embeds/attachments/components from
+# every message the bot did not send itself (including REST responses).
+FLAG_MESSAGE_CONTENT = 1 << 18            # verified / 100+ servers
+FLAG_MESSAGE_CONTENT_LIMITED = 1 << 19    # under 100 servers, toggleable via API
+
 
 # --------------------------------------------------------------------------- #
 # Discord REST API
@@ -152,6 +158,107 @@ def is_image_attachment(att: dict[str, Any]) -> bool:
     return classify_attachment(att)[0]
 
 
+def _app_flags(app: dict[str, Any]) -> int:
+    return int(app.get("flags") or 0) | int(app.get("flags_new") or 0)
+
+
+def diagnose_and_enable_message_content_intent(headers: dict[str, str]) -> bool | None:
+    """Read the bot application flags and enable Message Content Intent if missing.
+
+    Returns True when the intent is enabled, False when it is definitely disabled
+    (even after trying to enable the limited intent via API), or None if the
+    application metadata could not be read.
+    """
+    app: dict[str, Any] | None = None
+    last_error = ""
+    for path in ("/oauth2/applications/@me", "/applications/@me"):
+        try:
+            resp = api_get(f"{API_BASE}{path}", headers)
+            data = resp.json()
+            if isinstance(data, dict):
+                app = data
+                break
+        except (RuntimeError, ValueError) as exc:
+            last_error = str(exc)
+
+    if app is None:
+        print(f"[diag] could not read bot application metadata: {last_error}")
+        return None
+
+    flags = int(app.get("flags") or 0)
+    effective = _app_flags(app)
+    has_content = bool(effective & FLAG_MESSAGE_CONTENT)
+    has_limited = bool(effective & FLAG_MESSAGE_CONTENT_LIMITED)
+    enabled = has_content or has_limited
+
+    print(
+        f"[diag] bot application: id={app.get('id')} name={app.get('name')!r} "
+        f"guild_count={app.get('approximate_guild_count')} flags={flags} "
+        f"flags_new={app.get('flags_new')!r}"
+    )
+    print(
+        f"[diag] message content intent: {'ENABLED' if enabled else 'NOT ENABLED'} "
+        f"(GATEWAY_MESSAGE_CONTENT={has_content}, GATEWAY_MESSAGE_CONTENT_LIMITED={has_limited})"
+    )
+    if enabled:
+        return True
+
+    print(
+        "[diag] Message Content Intent is NOT enabled -> Discord strips content, embeds, "
+        "attachments and components from user messages."
+    )
+    print("[diag] Attempting to enable GATEWAY_MESSAGE_CONTENT_LIMITED via PATCH /applications/@me ...")
+    new_flags = flags | FLAG_MESSAGE_CONTENT_LIMITED
+    for path in ("/oauth2/applications/@me", "/applications/@me"):
+        try:
+            resp = requests.patch(
+                f"{API_BASE}{path}",
+                headers=headers,
+                json={"flags": new_flags},
+                timeout=REQUEST_TIMEOUT,
+            )
+        except requests.RequestException as exc:
+            print(f"[diag] PATCH {path} error: {exc}")
+            continue
+        if resp.status_code == 200:
+            try:
+                updated = resp.json()
+            except ValueError:
+                updated = {}
+            updated_effective = _app_flags(updated) if isinstance(updated, dict) else 0
+            now_enabled = bool(updated_effective & (FLAG_MESSAGE_CONTENT | FLAG_MESSAGE_CONTENT_LIMITED))
+            print(
+                f"[diag] PATCH {path} -> HTTP 200 flags={updated.get('flags') if isinstance(updated, dict) else None} "
+                f"flags_new={updated.get('flags_new') if isinstance(updated, dict) else None!r} "
+                f"message_content_intent={'ENABLED' if now_enabled else 'STILL DISABLED'}"
+            )
+            if now_enabled:
+                return True
+        else:
+            print(f"[diag] PATCH {path} -> HTTP {resp.status_code}: {resp.text[:300]!r}")
+
+    print(
+        "[diag] Could not enable Message Content Intent automatically. Enable it at "
+        "https://discord.com/developers/applications -> your app -> Bot -> "
+        "Privileged Gateway Intents -> Message Content Intent -> Save Changes, then re-run."
+    )
+    return False
+
+
+def diagnose_channel(channel_id: str, headers: dict[str, str]) -> None:
+    """Print which channel DISCORD_CHANNEL_ID actually points to."""
+    try:
+        resp = api_get(f"{API_BASE}/channels/{channel_id}", headers)
+        ch = resp.json()
+        if isinstance(ch, dict):
+            print(
+                f"[diag] channel info: id={ch.get('id')} name={ch.get('name')!r} "
+                f"type={ch.get('type')} guild_id={ch.get('guild_id')}"
+            )
+    except (RuntimeError, ValueError) as exc:
+        print(f"[diag] could not read channel info: {exc}")
+
+
 def diagnose_messages(channel_id: str, messages: list[dict[str, Any]]) -> None:
     """TEMPORARY diagnostics: dump everything Discord returned for every message."""
     print(f"[diag] channel read: DISCORD_CHANNEL_ID={channel_id}")
@@ -169,8 +276,12 @@ def diagnose_messages(channel_id: str, messages: list[dict[str, Any]]) -> None:
         )
         print(f"[diag]     content: {msg.get('content')!r}")
         print(f"[diag]     embeds: {json.dumps(embeds, ensure_ascii=False)[:4000]}")
+        print(f"[diag]     components: {json.dumps(msg.get('components') or [], ensure_ascii=False)[:1500]}")
+        print(f"[diag]     message keys: {sorted(msg.keys())}")
         if msg.get("sticker_items"):
             print(f"[diag]     sticker_items: {json.dumps(msg.get('sticker_items'), ensure_ascii=False)[:1000]}")
+        if msg.get("message_snapshots"):
+            print(f"[diag]     message_snapshots: {json.dumps(msg.get('message_snapshots'), ensure_ascii=False)[:2000]}")
         for a_idx, att in enumerate(atts):
             accepted, reason = classify_attachment(att)
             print(
@@ -266,6 +377,19 @@ def main() -> int:
         return 1
 
     headers = {"Authorization": f"Bot {token}", "User-Agent": "1iSlyGallerySync/1.0"}
+
+    # 0) Diagnose application + channel, and make sure Discord is allowed to return
+    #    message content/attachments at all. Without MESSAGE_CONTENT the REST API
+    #    returns content="", embeds=[], attachments=[] for every user message.
+    intent_ok = diagnose_and_enable_message_content_intent(headers)
+    if intent_ok is False:
+        print(
+            "ERROR: Message Content Intent is disabled for this bot; Discord returns empty "
+            "messages without it. Aborting: existing gallery left untouched.",
+            file=sys.stderr,
+        )
+        return 1
+    diagnose_channel(channel_id, headers)
 
     # 1) Fetch EVERYTHING first. Any failure here aborts before any disk write.
     try:
