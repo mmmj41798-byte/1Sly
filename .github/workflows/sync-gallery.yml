@@ -2,7 +2,7 @@ name: Sync Gallery from Discord
 
 on:
   schedule:
-    # Every 6 hours (UTC)
+    # Every 4 hours (UTC)
     - cron: '17 */4 * * *'
   workflow_dispatch: {}
 
