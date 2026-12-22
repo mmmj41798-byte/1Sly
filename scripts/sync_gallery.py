@@ -117,7 +117,6 @@ def fetch_all_messages(channel_id: str, headers: dict[str, str]) -> list[dict[st
             break
 
         messages.extend(page)
-        print(f"[diag] fetched page: {len(page)} message(s), cursor before={before!r}")
         next_before = str(page[-1].get("id") or "")
         if not next_before or next_before == before:
             raise RuntimeError("Discord pagination did not advance (repeated cursor); aborting.")
@@ -162,12 +161,12 @@ def _app_flags(app: dict[str, Any]) -> int:
     return int(app.get("flags") or 0) | int(app.get("flags_new") or 0)
 
 
-def diagnose_and_enable_message_content_intent(headers: dict[str, str]) -> bool | None:
-    """Read the bot application flags and enable Message Content Intent if missing.
+def ensure_message_content_intent(headers: dict[str, str]) -> bool | None:
+    """Return whether Message Content Intent is enabled, enabling it if needed.
 
-    Returns True when the intent is enabled, False when it is definitely disabled
-    (even after trying to enable the limited intent via API), or None if the
-    application metadata could not be read.
+    Without this intent Discord strips content and attachments from user messages
+    in REST responses. Returns True when enabled, False when it is missing and
+    could not be enabled automatically, or None if metadata could not be read.
     """
     app: dict[str, Any] | None = None
     last_error = ""
@@ -182,34 +181,18 @@ def diagnose_and_enable_message_content_intent(headers: dict[str, str]) -> bool 
             last_error = str(exc)
 
     if app is None:
-        print(f"[diag] could not read bot application metadata: {last_error}")
+        print(f"WARNING: could not verify Message Content Intent: {last_error}", file=sys.stderr)
         return None
 
     flags = int(app.get("flags") or 0)
     effective = _app_flags(app)
-    has_content = bool(effective & FLAG_MESSAGE_CONTENT)
-    has_limited = bool(effective & FLAG_MESSAGE_CONTENT_LIMITED)
-    enabled = has_content or has_limited
-
-    print(
-        f"[diag] bot application: id={app.get('id')} name={app.get('name')!r} "
-        f"guild_count={app.get('approximate_guild_count')} flags={flags} "
-        f"flags_new={app.get('flags_new')!r}"
-    )
-    print(
-        f"[diag] message content intent: {'ENABLED' if enabled else 'NOT ENABLED'} "
-        f"(GATEWAY_MESSAGE_CONTENT={has_content}, GATEWAY_MESSAGE_CONTENT_LIMITED={has_limited})"
-    )
-    if enabled:
+    if effective & (FLAG_MESSAGE_CONTENT | FLAG_MESSAGE_CONTENT_LIMITED):
         return True
 
-    print(
-        "[diag] Message Content Intent is NOT enabled -> Discord strips content, embeds, "
-        "attachments and components from user messages."
-    )
-    print("[diag] Attempting to enable GATEWAY_MESSAGE_CONTENT_LIMITED via PATCH /applications/@me ...")
+    print("Message Content Intent is disabled; enabling it via Discord API...")
     new_flags = flags | FLAG_MESSAGE_CONTENT_LIMITED
-    for path in ("/oauth2/applications/@me", "/applications/@me"):
+    last_patch_error = ""
+    for path in ("/applications/@me", "/oauth2/applications/@me"):
         try:
             resp = requests.patch(
                 f"{API_BASE}{path}",
@@ -218,7 +201,7 @@ def diagnose_and_enable_message_content_intent(headers: dict[str, str]) -> bool 
                 timeout=REQUEST_TIMEOUT,
             )
         except requests.RequestException as exc:
-            print(f"[diag] PATCH {path} error: {exc}")
+            last_patch_error = f"request failed: {exc}"
             continue
         if resp.status_code == 200:
             try:
@@ -226,73 +209,20 @@ def diagnose_and_enable_message_content_intent(headers: dict[str, str]) -> bool 
             except ValueError:
                 updated = {}
             updated_effective = _app_flags(updated) if isinstance(updated, dict) else 0
-            now_enabled = bool(updated_effective & (FLAG_MESSAGE_CONTENT | FLAG_MESSAGE_CONTENT_LIMITED))
-            print(
-                f"[diag] PATCH {path} -> HTTP 200 flags={updated.get('flags') if isinstance(updated, dict) else None} "
-                f"flags_new={updated.get('flags_new') if isinstance(updated, dict) else None!r} "
-                f"message_content_intent={'ENABLED' if now_enabled else 'STILL DISABLED'}"
-            )
-            if now_enabled:
+            if updated_effective & (FLAG_MESSAGE_CONTENT | FLAG_MESSAGE_CONTENT_LIMITED):
+                print("Message Content Intent enabled.")
                 return True
+            last_patch_error = "Discord did not enable the intent flag"
         else:
-            print(f"[diag] PATCH {path} -> HTTP {resp.status_code}: {resp.text[:300]!r}")
+            last_patch_error = f"HTTP {resp.status_code}: {resp.text[:200]}"
 
     print(
-        "[diag] Could not enable Message Content Intent automatically. Enable it at "
-        "https://discord.com/developers/applications -> your app -> Bot -> "
-        "Privileged Gateway Intents -> Message Content Intent -> Save Changes, then re-run."
+        "ERROR: Message Content Intent is disabled and could not be enabled automatically "
+        f"({last_patch_error}). Enable it at https://discord.com/developers/applications "
+        "-> your app -> Bot -> Privileged Gateway Intents -> Message Content Intent -> Save Changes.",
+        file=sys.stderr,
     )
     return False
-
-
-def diagnose_channel(channel_id: str, headers: dict[str, str]) -> None:
-    """Print which channel DISCORD_CHANNEL_ID actually points to."""
-    try:
-        resp = api_get(f"{API_BASE}/channels/{channel_id}", headers)
-        ch = resp.json()
-        if isinstance(ch, dict):
-            print(
-                f"[diag] channel info: id={ch.get('id')} name={ch.get('name')!r} "
-                f"type={ch.get('type')} guild_id={ch.get('guild_id')}"
-            )
-    except (RuntimeError, ValueError) as exc:
-        print(f"[diag] could not read channel info: {exc}")
-
-
-def diagnose_messages(channel_id: str, messages: list[dict[str, Any]]) -> None:
-    """TEMPORARY diagnostics: dump everything Discord returned for every message."""
-    print(f"[diag] channel read: DISCORD_CHANNEL_ID={channel_id}")
-    print(f"[diag] endpoint: GET {API_BASE}/channels/{channel_id}/messages?limit=100 (paginated with before=)")
-    print(f"[diag] total messages fetched: {len(messages)}")
-    for idx, msg in enumerate(messages):
-        atts = msg.get("attachments") or []
-        embeds = msg.get("embeds") or []
-        author = msg.get("author") or {}
-        print(
-            f"[diag] --- message[{idx}] id={msg.get('id')} channel_id={msg.get('channel_id')} "
-            f"type={msg.get('type')} timestamp={msg.get('timestamp')} "
-            f"attachments={len(atts)} embeds={len(embeds)} "
-            f"author={author.get('username')!r} bot={author.get('bot')}"
-        )
-        print(f"[diag]     content: {msg.get('content')!r}")
-        print(f"[diag]     embeds: {json.dumps(embeds, ensure_ascii=False)[:4000]}")
-        print(f"[diag]     components: {json.dumps(msg.get('components') or [], ensure_ascii=False)[:1500]}")
-        print(f"[diag]     message keys: {sorted(msg.keys())}")
-        if msg.get("sticker_items"):
-            print(f"[diag]     sticker_items: {json.dumps(msg.get('sticker_items'), ensure_ascii=False)[:1000]}")
-        if msg.get("message_snapshots"):
-            print(f"[diag]     message_snapshots: {json.dumps(msg.get('message_snapshots'), ensure_ascii=False)[:2000]}")
-        for a_idx, att in enumerate(atts):
-            accepted, reason = classify_attachment(att)
-            print(
-                f"[diag]     attachment[{a_idx}] id={att.get('id')} filename={att.get('filename')!r} "
-                f"content_type={att.get('content_type')!r} size={att.get('size')} "
-                f"width={att.get('width')} height={att.get('height')}"
-            )
-            print(f"[diag]     attachment[{a_idx}] url={att.get('url')!r}")
-            print(f"[diag]     attachment[{a_idx}] -> {'ACCEPTED' if accepted else 'SKIPPED'}: {reason}")
-        if not atts:
-            print("[diag]     (message has 0 attachments)")
 
 
 def collect_image_attachments(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -304,11 +234,8 @@ def collect_image_attachments(messages: list[dict[str, Any]]) -> list[dict[str, 
             att_id = str(att.get("id") or "")
             if not att_id or att_id in seen:
                 continue
-            accepted, reason = classify_attachment(att)
-            if not accepted:
-                print(f"[diag] attachment {att_id} skipped: {reason}")
+            if not classify_attachment(att)[0]:
                 continue
-            print(f"[diag] attachment {att_id} accepted: {reason}")
             seen.add(att_id)
             items.append(att)
     return items
@@ -375,21 +302,18 @@ def main() -> int:
     if missing:
         print(f"ERROR: missing required env var(s): {', '.join(missing)}", file=sys.stderr)
         return 1
+    if not channel_id.isdigit():
+        print("ERROR: DISCORD_CHANNEL_ID is invalid (must be a numeric Discord channel ID).", file=sys.stderr)
+        return 1
 
     headers = {"Authorization": f"Bot {token}", "User-Agent": "1iSlyGallerySync/1.0"}
 
-    # 0) Diagnose application + channel, and make sure Discord is allowed to return
-    #    message content/attachments at all. Without MESSAGE_CONTENT the REST API
-    #    returns content="", embeds=[], attachments=[] for every user message.
-    intent_ok = diagnose_and_enable_message_content_intent(headers)
+    # 0) Make sure Discord returns message content/attachments. Without
+    #    MESSAGE_CONTENT the REST API returns empty content and attachments.
+    intent_ok = ensure_message_content_intent(headers)
     if intent_ok is False:
-        print(
-            "ERROR: Message Content Intent is disabled for this bot; Discord returns empty "
-            "messages without it. Aborting: existing gallery left untouched.",
-            file=sys.stderr,
-        )
+        print("Aborting: existing gallery left untouched.", file=sys.stderr)
         return 1
-    diagnose_channel(channel_id, headers)
 
     # 1) Fetch EVERYTHING first. Any failure here aborts before any disk write.
     try:
@@ -399,11 +323,10 @@ def main() -> int:
         print("Aborting: existing gallery left untouched.", file=sys.stderr)
         return 1
 
-    # TEMPORARY: dump every fetched message so we can see what Discord actually returned.
-    diagnose_messages(channel_id, messages)
-
     attachments = collect_image_attachments(messages)
     GALLERY_DIR.mkdir(parents=True, exist_ok=True)
+    if not attachments:
+        print("INFO: no image attachments found; stale-file deletion skipped and gallery.json left unchanged.")
 
     # 2) Sync attachments: skip existing files, download/convert the rest.
     entries: list[Path] = []
@@ -441,8 +364,6 @@ def main() -> int:
                     deleted.append(path.name)
             elif path.is_file() and path.name.endswith(".tmp"):
                 path.unlink(missing_ok=True)
-    else:
-        print("[diag] 0 image attachments found -> stale-file deletion skipped to protect the existing gallery.")
 
     # 4) gallery.json: synced photos (newest-first) + the 8 starter photos.
     #    Safety: when Discord yielded zero usable images, leave gallery.json untouched
@@ -467,19 +388,16 @@ def main() -> int:
                     gallery = parsed
             except ValueError:
                 pass
-        print("[diag] 0 image attachments found -> gallery.json left unchanged.")
 
     for src in STARTER_PHOTOS:
         if not (ROOT / src.lstrip("./")).is_file():
             print(f"WARNING: starter photo missing on disk: {src}", file=sys.stderr)
 
     print(
-        f"Synced gallery: {len(messages)} message(s), {len(attachments)} image attachment(s) | "
+        f"Synced gallery: messages scanned={len(messages)}, image attachments={len(attachments)} | "
         f"downloaded={downloaded} skipped={skipped} failed={failed} deleted={len(deleted)} | "
         f"gallery.json entries={len(gallery)} changed={json_changed}"
     )
-    if deleted:
-        print("Deleted: " + ", ".join(deleted))
     return 0
 
 
